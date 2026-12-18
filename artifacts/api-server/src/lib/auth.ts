@@ -55,9 +55,24 @@ export function getCanonicalAppOrigin(): string | null {
   if (!configured) return null;
   try {
     const url = new URL(configured);
-    if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
-      return null;
-    }
+    // if (url.protocol !== "https:" || url.username || url.password || url.pathname !== "/" || url.search || url.hash) {
+    //   return null;
+    // }
+    const isLocalDevelopment =
+        process.env.NODE_ENV === "development" &&
+        url.protocol === "http:" &&
+        ["localhost", "127.0.0.1"].includes(url.hostname);
+
+      if (
+        (url.protocol !== "https:" && !isLocalDevelopment) ||
+        url.username ||
+        url.password ||
+        url.pathname !== "/" ||
+        url.search ||
+        url.hash
+      ) {
+        return null;
+      }
     return url.origin;
   } catch {
     return null;
