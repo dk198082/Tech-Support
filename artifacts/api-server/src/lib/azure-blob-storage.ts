@@ -256,18 +256,41 @@ export async function putAzureBlobStream(
       signal: AbortSignal.timeout(10 * 60_000),
     };
 
+    // const response = await fetch(url, init);
+    // if (!response.ok || !complete) {
+    //   throw new Error("Email attachment archive was not completed");
+    // }
+
+    // return { sha256: hash.digest("hex"), sizeBytes: received };
+    // } catch {
+    // throw new Error("Could not stream the email attachment into private storage");
+    // } 
     const response = await fetch(url, init);
-    if (!response.ok || !complete) {
-      throw new Error("Email attachment archive was not completed");
+
+    if (!response.ok) {
+      const azureErrorCode = response.headers.get("x-ms-error-code");
+      throw new Error(
+        `Azure Blob upload failed: HTTP ${response.status}` +
+        (azureErrorCode ? `, Azure code: ${azureErrorCode}` : ""),
+      );
+    }
+
+    if (!complete) {
+      throw new Error(
+        `Azure Blob upload incomplete: received ${received} of ${expectedSize} bytes`,
+      );
     }
 
     return { sha256: hash.digest("hex"), sizeBytes: received };
-  } catch {
-    throw new Error("Could not stream the email attachment into private storage");
-  } finally {
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "Unknown upload error";
+      throw new Error(`Could not stream the email attachment into private storage: ${reason}`);
+    }
+    
+    finally {
     if (!complete) await reader.cancel().catch(() => undefined);
     reader.releaseLock();
-  }
+    }
 }
 
 export interface AzureBlobMetadata {
