@@ -1,0 +1,86 @@
+.context-panel-heading {
+  display: flex;
+  flex: none;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid #dfe5ef;
+  background: #fff;
+}
+
+.context-panel-heading-main {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.context-panel-heading-icon {
+  display: flex;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: #edf3ff;
+  color: #245bc1;
+}
+
+.context-panel-heading-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.context-panel-heading-copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.context-panel-heading-copy > span {
+  overflow: hidden;
+  color: #1e2761;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.context-panel-heading-copy small {
+  overflow: hidden;
+  color: #8490a3;
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.context-panel-heading-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+.context-panel-collapse {
+  display: flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  color: #72809a;
+  transition: background-color 120ms ease;
+}
+
+.context-panel-collapse:hover {
+  background: #eef3fc;
+}
+
+.context-panel-collapse:focus-visible {
+  outline: 2px solid #3478f6;
+  outline-offset: 1px;
+}

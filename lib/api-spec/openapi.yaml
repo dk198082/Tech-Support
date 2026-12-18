@@ -1,0 +1,3362 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: crm
+    description: Read-only CRM records (accounts, contacts, customer assets)
+  - name: email
+    description: Case email thread (Outlook via Microsoft Graph)
+  - name: teams
+    description: Internal Teams chat for a case (Microsoft Graph)
+  - name: kb
+    description: Knowledge Base articles (SharePoint via Microsoft Graph)
+  - name: graph
+    description: Microsoft Graph connectivity status
+  - name: directory
+    description: Internal employee directory via Microsoft Graph
+  - name: Auth
+    description: Browser and mobile authentication endpoints.
+  - name: cases
+    description: Case queue state mutations and queue health stats
+  - name: quick-steps
+    description: Per-agent Quick Steps keyboard shortcut preferences
+paths:
+  /crm/workspace:
+    get:
+      operationId: getCrmWorkspace
+      tags: [crm]
+      responses:
+        "200":
+          description: CRM records referenced by authorized cases, without loading the full CRM snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrmWorkspaceData"
+        "503":
+          description: Scoped CRM read unavailable
+  /crm/lookup:
+    get:
+      operationId: searchCrmRecords
+      tags: [crm]
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [account, contact, asset, directory, location]
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            maxLength: 200
+        - name: accountId
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 10000000
+        - name: recordId
+          in: query
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        "200":
+          description: Bounded live CRM search with related account context
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrmWorkspaceData"
+        "400":
+          description: Invalid search
+        "503":
+          description: Search unavailable
+  /cases/{caseId}/latest-update-source:
+    get:
+      operationId: getCaseLatestUpdateSource
+      tags: [cases]
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Case-scoped, server-verified provenance for the saved Latest Update
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LatestUpdateSource"
+        "404":
+          description: Case not found
+        "503":
+          description: Case temporarily unavailable
+  /outlook/compose/subject:
+    post:
+      operationId: checkOutlookComposeSubject
+      tags: [email]
+      description: Read-only case-number assistance for an active native Outlook composer, using the existing TechDesk session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutlookComposeSubjectInput" }
+      responses:
+        "200":
+          description: Verified case subject, or unchanged subject when no case can be identified
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutlookSendSubjectResult" }
+        "400": { description: Invalid compose context }
+        "401": { description: Sign in to TechDesk }
+        "403": { description: Mailbox access unavailable }
+        "404": { description: Selected case not found }
+        "409":
+          description: Explicit linked-case selection required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutlookComposeError" }
+        "503": { description: Case lookup unavailable }
+  /outlook/send/subject:
+    post:
+      operationId: checkOutlookSendSubject
+      tags: [email]
+      description: Read-only subject check authenticated with an Office SSO access_as_user token, not a browser session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutlookSendSubjectInput" }
+      responses:
+        "200":
+          description: Verified case subject or unchanged subject for an unlinked conversation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutlookSendSubjectResult" }
+        "401": { description: Office SSO token missing or invalid }
+        "403": { description: TechDesk identity or mailbox access unavailable }
+        "409": { description: Conversation is linked to multiple cases }
+        "503": { description: Subject could not be checked; do not send unchecked }
+  /outlook/config:
+    get:
+      operationId: getOutlookConfig
+      tags: [email]
+      responses:
+        "200":
+          description: Non-secret native Outlook mailbox configuration
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [supportMailboxEmail]
+                properties:
+                  supportMailboxEmail: { type: string }
+  /outlook/message/create:
+    post:
+      operationId: createOutlookCase
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutlookCaseCreation" }
+      responses:
+        "201":
+          description: Reviewed case creation with durable source deduplication and admitted email
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreateCaseResult" }
+        "409": { description: Message is already associated with a case }
+  /outlook/message/context:
+    post:
+      operationId: getOutlookMessageContext
+      tags: [email]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutlookMessageReference" }
+      responses:
+        "200":
+          description: Server-verified mailbox message and unambiguous admitted case association
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutlookMessageContext" }
+        "409": { description: Connect the correct Microsoft account or select a sent/received message }
+  /outlook/message/analyze:
+    post:
+      operationId: analyzeOutlookMessage
+      tags: [email]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutlookMessageReference" }
+      responses:
+        "200":
+          description: Review-only intake proposal using existing email analysis
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+  /outlook/message/link:
+    post:
+      operationId: linkOutlookMessage
+      tags: [email]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutlookMessageLink" }
+      responses:
+        "200":
+          description: Explicitly admitted case evidence
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutlookMessageContext" }
+        "409": { description: Message is already linked elsewhere }
+  /outlook/cases/{caseId}/quick-update:
+    post:
+      operationId: updateOutlookCase
+      tags: [cases]
+      parameters: [{ name: caseId, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CompanionCaseUpdate" }
+      responses:
+        "200":
+          description: Updated canonical case
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Case" }
+        "409": { description: Case changed; reload and review before saving }
+  /outlook/cases/{caseId}/reply-proposal:
+    post:
+      operationId: proposeOutlookReply
+      tags: [email]
+      parameters: [{ name: caseId, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutlookReplyRequest" }
+      responses:
+        "200":
+          description: Unsaved AI text for explicit insertion in native Outlook, never sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OutlookReplyProposal" }
+        "503": { description: AI provider unavailable }
+  /outlook/auth/start:
+    post:
+      operationId: beginOutlookAuthentication
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutlookAuthChallenge" }
+      responses:
+        "200":
+          description: Expiring PKCE-bound request; no identity is granted
+          content:
+            application/json:
+              schema: { type: object, required: [requestId], properties: { requestId: { type: string } } }
+  /outlook/auth/approve:
+    post:
+      operationId: approveOutlookAuthentication
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutlookAuthApproval" }
+      responses:
+        "200": { description: Current Entra session bound to the pending request after explicit approval }
+  /outlook/auth/exchange:
+    post:
+      operationId: exchangeOutlookAuthentication
+      tags: [Auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutlookAuthExchange" }
+      responses:
+        "200":
+          description: One-time exchange for an opaque existing TechDesk session token
+          content:
+            application/json:
+              schema: { type: object, required: [token], properties: { token: { type: string } } }
+        "409": { description: Approval pending }
+  /outlook/auth/resume:
+    post:
+      operationId: resumeOutlookAuthentication
+      tags: [Auth]
+      description: Restores a previously approved Entra session using an HttpOnly partitioned cookie, exact canonical Origin, and matching Outlook account. Does not extend session expiry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OutlookAuthResume" }
+      responses:
+        "200":
+          description: Existing opaque session for in-memory use
+          content:
+            application/json:
+              schema: { type: object, required: [token], properties: { token: { type: string } } }
+        "401": { description: "Session missing, expired, or belongs to another account" }
+        "403": { description: Missing or foreign Origin }
+  /outlook/auth/forget:
+    post:
+      operationId: forgetOutlookAuthentication
+      tags: [Auth]
+      description: Requires exact canonical Origin; revokes the remembered session and expires its cookie.
+      responses:
+        "200":
+          description: Remembered session revoked
+          content:
+            application/json:
+              schema: { type: object, required: [forgotten], properties: { forgotten: { type: boolean } } }
+        "403": { description: Missing or foreign Origin }
+  /cases/{caseId}/customer-context:
+    parameters:
+      - name: caseId
+        in: path
+        required: true
+        schema: { type: string, minLength: 1 }
+    get:
+      operationId: getCaseCustomerContext
+      tags: [cases]
+      summary: Read only the selected case's customer display context
+      description: Requires the same authenticated agent access as reading the case. CRM IDs are opaque and returned unchanged. Missing linked records are distinguished from unlinked fields; provider failure returns 503, not missing records.
+      responses:
+        "200":
+          description: Selected account, contact and asset labels only
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CaseCustomerContext" }
+        "400": { description: Invalid case identifier }
+        "401": { description: Authentication required }
+        "404": { description: Case not found }
+        "503": { description: Case or CRM data temporarily unavailable }
+  /cases/{caseId}/next-step:
+    parameters:
+      - name: caseId
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getCaseNextStep
+      tags: [cases]
+      responses:
+        "200":
+          description: Agent-approved next step, if saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CaseNextStepState" }
+    put:
+      operationId: saveCaseNextStep
+      tags: [cases]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NextStepApprovalInput" }
+      responses:
+        "200":
+          description: Explicitly approved next step
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApprovedNextStep" }
+        "409":
+          description: Case closed or recommendation changed; reload before saving
+  /cases/{caseId}/next-step/suggest:
+    post:
+      operationId: suggestCaseNextStep
+      tags: [cases]
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NextStepSuggestionInput" }
+      responses:
+        "200":
+          description: Unsaved AI proposal requiring explicit agent approval
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NextStepProposal" }
+        "503":
+          description: AI unavailable; no changes saved
+  /quick-steps:
+    get:
+      operationId: listQuickSteps
+      tags: [quick-steps]
+      summary: List the authenticated user's personal Quick Steps
+      responses:
+        "200":
+          description: Personal Quick Steps in position order
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/QuickStep" }
+    post:
+      operationId: createQuickStep
+      tags: [quick-steps]
+      summary: Create a personal Quick Step
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuickStepInput" }
+      responses:
+        "201":
+          description: Created Quick Step
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickStep" }
+        "400": { description: Invalid Quick Step }
+        "409": { description: Shortcut conflicts with another personal Quick Step }
+  /quick-steps/restore-defaults:
+    post:
+      operationId: restoreQuickStepDefaults
+      tags: [quick-steps]
+      summary: Replace the authenticated user's Quick Steps with defaults
+      responses:
+        "200":
+          description: Restored personal defaults
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/QuickStep" }
+  /quick-steps/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, minLength: 1, maxLength: 200 }
+    patch:
+      operationId: updateQuickStep
+      tags: [quick-steps]
+      summary: Update one personal Quick Step
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuickStepPatch" }
+      responses:
+        "200":
+          description: Updated Quick Step
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickStep" }
+        "400": { description: Invalid Quick Step }
+        "404": { description: Quick Step not found }
+        "409": { description: Shortcut conflict }
+    delete:
+      operationId: deleteQuickStep
+      tags: [quick-steps]
+      summary: Delete one personal Quick Step
+      responses:
+        "204": { description: Quick Step deleted }
+        "404": { description: Quick Step not found }
+  /crm/accounts:
+    get:
+      operationId: listCrmAccounts
+      tags: [crm]
+      summary: List CRM accounts
+      responses:
+        "200":
+          description: Accounts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CrmAccount"
+  /crm/contacts:
+    get:
+      operationId: listCrmContacts
+      tags: [crm]
+      summary: List CRM contacts
+      responses:
+        "200":
+          description: Contacts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CrmContact"
+    post:
+      operationId: createTechDeskContact
+      tags: [crm]
+      summary: Create a TechDesk-owned contact
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTechDeskContactInput"
+      responses:
+        "201":
+          description: Contact created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrmContact"
+  /crm/contacts/{recordId}/account:
+    put:
+      operationId: reassignCrmContact
+      tags: [crm]
+      summary: Reassign a contact in TechDesk only
+      parameters:
+        - { name: recordId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CrmReassignmentInput" }
+      responses:
+        "200":
+          description: Reassigned contact
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CrmContact" }
+        "409": { description: Account changed; reload before trying again }
+  /crm/assets/{recordId}/account:
+    put:
+      operationId: reassignCrmAsset
+      tags: [crm]
+      summary: Reassign an asset in TechDesk only
+      parameters:
+        - { name: recordId, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CrmReassignmentInput" }
+      responses:
+        "200":
+          description: Reassigned asset
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CrmAsset" }
+        "409": { description: Account changed; reload before trying again }
+  /crm/assets:
+    get:
+      operationId: listCrmAssets
+      tags: [crm]
+      summary: List CRM customer assets
+      responses:
+        "200":
+          description: Assets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CrmAsset"
+    post:
+      operationId: createTechDeskAsset
+      tags: [crm]
+      summary: Create a TechDesk-owned asset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTechDeskAssetInput"
+      responses:
+        "201":
+          description: Asset created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrmAsset"
+  /crm/servicelocations:
+    get:
+      operationId: listCrmServiceLocations
+      tags: [crm]
+      summary: List CRM service locations
+      responses:
+        "200":
+          description: Service locations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CrmServiceLocation"
+  /crm/source:
+    get:
+      operationId: getCrmSource
+      tags: [crm]
+      summary: Describe the active CRM data source
+      responses:
+        "200":
+          description: Active CRM source info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrmSourceInfo"
+  /crm/import:
+    post:
+      operationId: importCrmData
+      tags: [crm]
+      summary: Import CRM records from CSV exports
+      description: >
+        Accepts raw CSV text for accounts, contacts, and customer assets,
+        normalizes rows into canonical CRM records, and switches the active
+        CRM source to the imported snapshot. Rows that fail validation are
+        reported, not silently dropped.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrmCsvSnapshot"
+      responses:
+        "200":
+          description: Import summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrmImportSummary"
+        "400":
+          description: Import rejected (unusable CSV or no valid rows)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrmImportError"
+  /crm/refresh:
+    post:
+      operationId: refreshCrmData
+      tags: [crm]
+      summary: Force an immediate re-fetch from the active live CRM provider
+      description: >
+        Triggers a synchronous refresh from the active live CRM provider and
+        returns the updated source info. Returns 409 when no live provider is
+        active.
+      responses:
+        "200":
+          description: Active CRM source info after refresh
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrmSourceInfo"
+        "409":
+          description: No live provider is active
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrmRefreshError"
+        "503":
+          description: Refresh failed (CRM API unreachable)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrmRefreshError"
+  /crm/reset:
+    post:
+      operationId: resetCrmSource
+      tags: [crm]
+      summary: Discard imported data and return to the seed dataset
+      responses:
+        "200":
+          description: Active CRM source info after reset
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CrmSourceInfo"
+  /email/browse:
+    get:
+      operationId: browseInboxMessages
+      tags: [email]
+      summary: Browse inbox messages available to attach to a case
+      parameters:
+        - name: mailbox
+          in: query
+          schema:
+            type: string
+            enum: [personal, shared]
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        "200":
+          description: Browsable inbox messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmailMessage"
+        "503":
+          description: Email service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /email/{caseId}/attach:
+    post:
+      operationId: attachEmailToCase
+      tags: [email]
+      summary: Attach an inbox email to a case by Graph message ID
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AttachEmailInput"
+      responses:
+        "200":
+          description: Attachment recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AttachEmailResult"
+        "400":
+          description: Missing required fields
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /cases/{caseId}/attachments:
+    get:
+      operationId: listCaseAttachments
+      tags: [cases]
+      summary: List uploaded files saved to a case
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Case file attachments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CaseFileAttachment"
+  /cases/{caseId}/attachments/request-upload:
+    post:
+      operationId: requestCaseAttachmentUpload
+      tags: [cases]
+      summary: Request a private upload URL for a case file
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestCaseAttachmentUploadInput"
+      responses:
+        "200":
+          description: Private upload target
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseAttachmentUploadTarget"
+  /cases/{caseId}/attachments/complete:
+    post:
+      operationId: completeCaseAttachmentUpload
+      tags: [cases]
+      summary: Verify and save an uploaded case file
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CompleteCaseAttachmentUploadInput"
+      responses:
+        "200":
+          description: Saved case file attachment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseFileAttachment"
+  /cases/{caseId}/attachments/{attachmentId}/view:
+    get:
+      operationId: viewCaseAttachment
+      tags: [cases]
+      summary: Download a file uploaded to a case
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: attachmentId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Attachment contents
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+  /email/{caseId}:
+    get:
+      operationId: listEmailMessages
+      tags: [email]
+      summary: List email messages for a case
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Email messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EmailMessage"
+  /email-workspace:
+    get:
+      operationId: getEmailWorkspace
+      tags: [email]
+      parameters: [{ $ref: "#/components/parameters/EmailWorkspaceMode" }]
+      responses:
+        "200":
+          description: Actor-owned settings, signatures and draft metadata for the verified sender
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailWorkspace" }
+  /email-workspace/preferences:
+    put:
+      operationId: updateEmailPreferences
+      tags: [email]
+      parameters: [{ $ref: "#/components/parameters/EmailWorkspaceMode" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailPreferences" }
+      responses:
+        "200":
+          description: Updated preferences
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailPreferences" }
+  /email-workspace/signature-images:
+    post:
+      operationId: requestSignatureLogo
+      parameters:
+        - { name: mode, in: query, required: true, schema: { type: string, enum: [support, personal] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SignatureLogoInput" }
+      responses:
+        "201":
+          description: Private direct upload authorization
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SignatureLogoUpload" }
+  /email-workspace/signature-images/{imageId}/complete:
+    post:
+      operationId: completeSignatureLogo
+      parameters:
+        - { name: imageId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: mode, in: query, required: true, schema: { type: string, enum: [support, personal] } }
+      responses:
+        "200":
+          description: Validated private PNG logo reference
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SignatureLogo" }
+  /email-workspace/signature-images/{imageId}:
+    get:
+      operationId: getSignatureLogo
+      parameters:
+        - { name: imageId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: mode, in: query, required: true, schema: { type: string, enum: [support, personal] } }
+      responses:
+        "200":
+          description: Owner-only safe image preview
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+  /email-workspace/signatures:
+    post:
+      operationId: createEmailSignature
+      tags: [email]
+      parameters: [{ $ref: "#/components/parameters/EmailWorkspaceMode" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailSignatureInput" }
+      responses:
+        "201":
+          description: Created signature
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailSignature" }
+  /email-workspace/signatures/{signatureId}:
+    parameters:
+      - { $ref: "#/components/parameters/EmailWorkspaceMode" }
+      - { name: signatureId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      operationId: updateEmailSignature
+      tags: [email]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailSignatureUpdate" }
+      responses:
+        "200":
+          description: Updated signature
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailSignature" }
+    delete:
+      operationId: deleteEmailSignature
+      tags: [email]
+      parameters: [{ name: revision, in: query, required: true, schema: { type: integer, minimum: 1 } }]
+      responses:
+        "204": { description: Deleted signature and cleared its defaults }
+  /email-workspace/drafts:
+    post:
+      operationId: createEmailWorkspaceDraft
+      tags: [email]
+      parameters: [{ $ref: "#/components/parameters/EmailWorkspaceMode" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailWorkspaceDraftInput" }
+      responses:
+        "201":
+          description: Microsoft-backed draft and optimistic revision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailWorkspaceDraft" }
+  /email-workspace/drafts/{draftId}:
+    parameters:
+      - { $ref: "#/components/parameters/EmailWorkspaceMode" }
+      - { name: draftId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      operationId: getEmailWorkspaceDraft
+      tags: [email]
+      responses:
+        "200":
+          description: Current draft content from Microsoft, never another agent's working copy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailWorkspaceDraft" }
+    put:
+      operationId: updateEmailWorkspaceDraft
+      tags: [email]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmailWorkspaceDraftUpdate" }
+      responses:
+        "200":
+          description: Saved draft with a new revision
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailWorkspaceDraft" }
+    delete:
+      operationId: deleteEmailWorkspaceDraft
+      tags: [email]
+      parameters: [{ name: revision, in: query, required: true, schema: { type: integer, minimum: 1 } }]
+      responses:
+        "204": { description: Discarded the agent-owned unsent draft }
+  /email-workspace/drafts/{draftId}/preparation:
+    get:
+      operationId: getDraftPreparation
+      tags: [EmailWorkspace]
+      parameters:
+        - { name: draftId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: mode, in: query, required: true, schema: { type: string, enum: [support, personal] } }
+        - { name: revision, in: query, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: Progress for this draft revision, or null before preparation starts. Missing progress never authorizes a retry.
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - { $ref: "#/components/schemas/DraftPreparation" }
+                  - { type: "null" }
+        "404": { description: Draft unavailable or revision changed }
+  /email-workspace/drafts/{draftId}/preparation/cancel:
+    post:
+      operationId: cancelDraftPreparation
+      tags: [EmailWorkspace]
+      parameters:
+        - { name: draftId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: mode, in: query, required: true, schema: { type: string, enum: [support, personal] } }
+        - { name: revision, in: query, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: Cancellation requested; wait for the original send request to settle before editing or retrying.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DraftPreparation" }
+        "409": { description: Preparation has not started or dispatch has already begun }
+  /email-workspace/drafts/{draftId}/images/{attachmentId}:
+    get:
+      operationId: previewEmailWorkspaceDraftImage
+      tags: [email]
+      parameters:
+        - { $ref: "#/components/parameters/EmailWorkspaceMode" }
+        - { name: draftId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: attachmentId, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 2048 } }
+      responses:
+        "200":
+          description: Owner-only inline raster image with no-store and nosniff headers
+          content:
+            image/png:
+              schema: { type: string, format: binary }
+            image/jpeg:
+              schema: { type: string, format: binary }
+            image/gif:
+              schema: { type: string, format: binary }
+            image/webp:
+              schema: { type: string, format: binary }
+        "401": { description: Sign-in required }
+        "404": { description: Draft or image not available to this agent }
+        "409": { description: Draft changed or is not active }
+        "415": { description: Not a safe inline raster image }
+  /email-workspace/messages/{messageId}/read:
+    post:
+      operationId: setMailboxMessageReadState
+      tags: [email]
+      parameters:
+        - { $ref: "#/components/parameters/EmailWorkspaceMode" }
+        - { name: messageId, in: path, required: true, schema: { type: string, maxLength: 2048 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MailboxReadState" }
+      responses:
+        "200":
+          description: Saved read state; no case or triage state is changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MailboxReadState" }
+  /email/{caseId}/send:
+    post:
+      operationId: sendEmailMessage
+      tags: [email]
+      summary: Send an email on a case
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmailInput"
+      responses:
+        "200":
+          description: The sent message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailMessage"
+        "503":
+          description: Email service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /email/{caseId}/messages/{messageId}/attachments/{attachmentId}/view:
+    get:
+      operationId: viewCaseEmailAttachment
+      tags: [email]
+      summary: Open an attachment from a case email message
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: messageId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: attachmentId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Attachment contents
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Attachment is not part of this case
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+        "503":
+          description: Attachment service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /email/{caseId}/read:
+    post:
+      operationId: markEmailMessagesRead
+      tags: [email]
+      summary: Mark all messages on a case as read
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Read result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmailReadResult"
+  /teams/{caseId}:
+    get:
+      operationId: listTeamsMessages
+      tags: [teams]
+      summary: List Teams chat messages for a case
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Teams messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamsMessage"
+        "503":
+          description: Teams history is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /teams/{caseId}/threads:
+    get:
+      operationId: listTeamsThreads
+      tags: [teams]
+      summary: List all internal Teams threads for a case
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Case Teams threads
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamsThread"
+        "503":
+          description: Teams history is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+    post:
+      operationId: createTeamsThread
+      tags: [teams]
+      summary: Start a separate internal Teams thread for a case
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamsThreadInput"
+      responses:
+        "200":
+          description: The new case Teams thread
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamsThread"
+        "409":
+          description: A delegated Microsoft connection is required to create a Teams thread
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+        "503":
+          description: Teams service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /teams/{caseId}/threads/{threadId}:
+    get:
+      operationId: listTeamsThreadMessages
+      tags: [teams]
+      summary: List messages for one internal Teams thread
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: threadId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Teams messages in the selected thread
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamsMessage"
+        "503":
+          description: Teams history is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /teams/{caseId}/threads/{threadId}/message:
+    post:
+      operationId: sendTeamsThreadMessage
+      tags: [teams]
+      summary: Send a message to one internal Teams thread
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: threadId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamsMessageInput"
+      responses:
+        "200":
+          description: The sent message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamsMessage"
+        "409":
+          description: A delegated Microsoft connection is required to send a Teams message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+        "503":
+          description: Teams service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /teams/{caseId}/threads/{threadId}/members:
+    get:
+      operationId: listTeamsThreadMembers
+      tags: [teams]
+      summary: List members of one internal Teams thread
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: threadId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Teams thread members
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamsChatMember"
+        "503":
+          description: Teams history is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /teams/{caseId}/message:
+    post:
+      operationId: sendTeamsMessage
+      tags: [teams]
+      summary: Send a message to the internal Teams chat for a case
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TeamsMessageInput"
+      responses:
+        "200":
+          description: The sent message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TeamsMessage"
+        "409":
+          description: A delegated Microsoft connection is required to send a Teams message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+        "503":
+          description: Teams service unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /teams/{caseId}/members:
+    get:
+      operationId: listTeamsChatMembers
+      tags: [teams]
+      summary: List current members of the Teams chat for a case
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Chat members (empty when no chat exists yet)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TeamsChatMember"
+        "503":
+          description: Teams history is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /auth/microsoft/status:
+    get:
+      operationId: getMicrosoftAuthStatus
+      tags: [Auth]
+      summary: Report whether the current agent has connected a Microsoft account
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+      responses:
+        "200":
+          description: Microsoft connection status for the logged-in agent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MicrosoftAuthStatus"
+  /auth/microsoft:
+    delete:
+      operationId: disconnectMicrosoftAccount
+      tags: [Auth]
+      summary: Disconnect the current agent's Microsoft account and delete stored tokens
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+      responses:
+        "204":
+          description: Tokens deleted — agent is now disconnected
+  /kb:
+    get:
+      operationId: listKbArticles
+      tags: [kb]
+      summary: List all Knowledge Base articles
+      responses:
+        "200":
+          description: KB articles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KBArticle"
+    post:
+      operationId: saveKbArticle
+      tags: [kb]
+      summary: Save a new KB article (from a resolved case)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KBArticleInput"
+      responses:
+        "200":
+          description: The saved KB article
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KBArticle"
+        "503":
+          description: SharePoint unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /kb/search:
+    get:
+      operationId: searchKbArticles
+      tags: [kb]
+      summary: Search KB articles by keyword
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 1 }
+      responses:
+        "200":
+          description: Matching KB articles
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KBArticle"
+  /kb/{id}/file:
+    get:
+      operationId: openKbDocument
+      tags: [kb]
+      summary: Open or download a Knowledge Base document through TechDesk
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Document bytes with the original file content type
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /kb/{id}:
+    get:
+      operationId: getKbArticle
+      tags: [kb]
+      summary: Get a single KB article by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: KB article
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KBArticle"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /cases:
+    get:
+      operationId: listCases
+      tags: [cases]
+      summary: List all cases from the database
+      responses:
+        "200":
+          description: Cases ordered newest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Case"
+        "503":
+          description: Database unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+    post:
+      operationId: createCase
+      tags: [cases]
+      summary: Create a new case manually
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCaseInput"
+      responses:
+        "201":
+          description: Case created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateCaseResult"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+        "503":
+          description: Database unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+  /cases/draft-summary:
+    post:
+      operationId: draftCaseSummary
+      tags: [cases]
+      summary: Draft a case summary with the configured AI provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DraftCaseSummaryInput"
+      responses:
+        "200":
+          description: Generated case summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DraftCaseSummaryResult"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+        "503":
+          description: AI provider unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+  /cases/{caseId}:
+    get:
+      operationId: getCase
+      tags: [cases]
+      summary: Fetch a single case by ID
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Case record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Case"
+        "404":
+          description: Case not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+        "503":
+          description: Database unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+    patch:
+      operationId: updateCase
+      tags: [cases]
+      summary: Update case fields
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CasePatch"
+      responses:
+        "200":
+          description: Updated case record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CasePatchResult"
+        "404":
+          description: Case not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+  /cases/{caseId}/summarise-latest:
+    post:
+      operationId: summariseLatestCaseUpdate
+      tags: [cases]
+      summary: Generate and persist the newest eligible email update for a case
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LatestUpdateSummaryInput"
+      responses:
+        "200":
+          description: Generated update, or the protected manual update when the source email is stale
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LatestUpdateSummaryResult"
+        "400":
+          description: Invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+        "404":
+          description: Case not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+        "503":
+          description: AI provider or database unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+  /cases/{caseId}/resolution-draft:
+    get:
+      operationId: getCaseResolutionDraft
+      tags: [cases]
+      summary: Return the persisted resolution draft, if any
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Persisted draft, or null when not yet created
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/ResolutionDraft"
+                  - type: "null"
+        "404": { description: Case not found }
+    post:
+      operationId: draftCaseResolution
+      tags: [cases]
+      summary: Draft or refresh a persisted case resolution using server-selected context and AI
+      description: >
+        Without a body, returns the persisted draft or generates and persists one.
+        With refresh true and expectedRevision, replaces the draft using compare-and-swap.
+        Server-owned case fields, case-related messages, safe attachment metadata
+        and text, relevant knowledge articles, and similar cases may be used.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResolutionDraftRefreshInput" }
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Non-persistent resolution draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResolutionDraft"
+        "404":
+          description: Case not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+        "409": { description: Closed case or revision conflict }
+        "503":
+          description: AI provider unavailable or draft generation failed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+    put:
+      operationId: saveCaseResolutionDraft
+      tags: [cases]
+      summary: Save an edited resolution draft with compare-and-swap
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResolutionDraftInput" }
+      responses:
+        "200":
+          description: Saved draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ResolutionDraft" }
+        "400": { description: Invalid draft or revision }
+        "404": { description: Case not found }
+        "409": { description: Closed case or revision conflict }
+  /cases/{caseId}/log:
+    get:
+      operationId: getCaseLog
+      tags: [cases]
+      summary: Get activity log entries for a case
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Log entries ordered by id
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CaseLogEntry"
+        "503":
+          description: Database unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+  /cases/{caseId}/resolve:
+    post:
+      operationId: recordCaseResolution
+      tags: [cases]
+      summary: Record a case resolution with MTTR data
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CaseResolutionInput"
+      responses:
+        "200":
+          description: Resolution recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseResolutionResult"
+        "404":
+          description: Case not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseError"
+  /cases/{caseId}/resolution-email-preview:
+    get:
+      operationId: getCaseResolutionEmailPreview
+      tags: [cases]
+      summary: Build the server-owned resolution email preview
+      parameters:
+        - name: caseId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Resolution email preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResolutionEmailPreview"
+        "404": { description: Case not found }
+  /stats:
+    get:
+      operationId: getQueueStats
+      tags: [cases]
+      summary: Return live queue health metrics for the supervisor dashboard
+      responses:
+        "200":
+          description: Queue stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueStats"
+  /config:
+    get:
+      operationId: getServerConfig
+      tags: [config]
+      summary: Return server-side feature configuration flags visible to the authenticated UI
+      responses:
+        "200":
+          description: Server config flags
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServerConfig"
+  /graph/status:
+    get:
+      operationId: getGraphStatus
+      tags: [graph]
+      summary: Report Microsoft Graph connectivity health
+      responses:
+        "200":
+          description: Graph service status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphStatusInfo"
+  /directory/users:
+    get:
+      operationId: listDirectoryUsers
+      tags: [directory]
+      summary: List active internal employees from Microsoft Graph
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: Case-insensitive search across employee name, email, title, and department
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Active internal employees
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DirectoryUser"
+        "503":
+          description: Microsoft Graph directory is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GraphServiceError"
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /auth/user:
+    get:
+      tags: [Auth]
+      operationId: getCurrentAuthUser
+      summary: Get the currently authenticated user
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+      responses:
+        '200':
+          description: Auth status resolved successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthUserEnvelope'
+  /login:
+    get:
+      tags: [Auth]
+      operationId: beginBrowserLogin
+      summary: Start the browser OIDC login flow
+      parameters:
+        - name: returnTo
+          in: query
+          required: false
+          description: Relative path to redirect to after login (must start with `/`). Defaults to `/`.
+          schema:
+            type: string
+      responses:
+        '302':
+          description: Redirect to the OIDC authorization endpoint.
+  /callback:
+    get:
+      tags: [Auth]
+      operationId: handleBrowserLoginCallback
+      summary: Complete the browser OIDC login flow
+      parameters:
+        - name: code
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: state
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: iss
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uri
+      responses:
+        '302':
+          description: Redirect to the `returnTo` path on success (defaults to `/`) or `/api/login` on failure.
+  /logout:
+    get:
+      tags: [Auth]
+      operationId: logoutBrowserSession
+      summary: Clear the session and begin OIDC logout
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+        - $ref: '#/components/parameters/SessionCookie'
+        - name: returnTo
+          in: query
+          required: false
+          schema:
+            type: string
+            default: /
+      responses:
+        '302':
+          description: Redirect to the OIDC provider logout URL with a post-logout redirect back to the validated `returnTo` path.
+  /mobile-auth/token-exchange:
+    post:
+      tags: [Auth]
+      operationId: exchangeMobileAuthorizationCode
+      summary: Exchange a mobile OIDC code for a session token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileTokenExchangeRequest'
+      responses:
+        '200':
+          description: Session created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileTokenExchangeSuccess'
+        '400':
+          description: Missing or invalid required fields.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401':
+          description: Token did not contain usable claims.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '500':
+          description: Token exchange failed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /mobile-auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logoutMobileSession
+      summary: Delete a mobile session token
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationSessionHeader'
+      responses:
+        '200':
+          description: Logout processed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutSuccess'
+components:
+  parameters:
+    EmailWorkspaceMode:
+      name: mode
+      in: query
+      required: true
+      schema: { type: string, enum: [support, personal] }
+    AuthorizationSessionHeader:
+      name: Authorization
+      in: header
+      required: false
+      description: Opaque session token — `Bearer <sid>`.
+      schema:
+        type: string
+    SessionCookie:
+      name: sid
+      in: cookie
+      required: false
+      description: Browser session cookie.
+      schema:
+        type: string
+  schemas:
+    OutlookComposeError:
+      type: object
+      required: [error, code]
+      properties:
+        error: { type: string }
+        code: { type: string }
+        caseIds:
+          type: array
+          items: { type: string }
+    OutlookComposeSubjectInput:
+      type: object
+      additionalProperties: false
+      required: [mailboxEmail, subject]
+      properties:
+        mailboxEmail: { type: string, format: email, maxLength: 320 }
+        subject: { type: string, maxLength: 2048 }
+        conversationId: { type: string, minLength: 1, maxLength: 2048 }
+        inReplyTo: { type: string, minLength: 1, maxLength: 2048 }
+        caseId: { type: string, minLength: 1, maxLength: 100 }
+    OutlookSendSubjectInput:
+      type: object
+      additionalProperties: false
+      required: [conversationId, mailboxEmail, subject]
+      properties:
+        conversationId: { type: string, minLength: 1, maxLength: 2048 }
+        mailboxEmail: { type: string, format: email, maxLength: 320 }
+        subject: { type: string, maxLength: 2048 }
+    OutlookSendSubjectResult:
+      type: object
+      required: [caseId, subject]
+      properties:
+        caseId: { type: ["string", "null"] }
+        subject: { type: string }
+    OutlookCaseCreation:
+      type: object
+      additionalProperties: false
+      required: [reference, review]
+      properties:
+        reference: { $ref: "#/components/schemas/OutlookMessageReference" }
+        review: { $ref: "#/components/schemas/CreateCaseInput" }
+    OutlookMessageReference:
+      type: object
+      additionalProperties: false
+      required: [messageId, mode]
+      properties:
+        messageId: { type: string, minLength: 1, maxLength: 2048 }
+        mode: { type: string, enum: [personal, support] }
+    OutlookMessageLink:
+      type: object
+      additionalProperties: false
+      required: [messageId, mode, caseId]
+      properties:
+        messageId: { type: string, minLength: 1, maxLength: 2048 }
+        mode: { type: string, enum: [personal, support] }
+        caseId: { type: string, minLength: 1, maxLength: 100 }
+    OutlookMessageContext:
+      type: object
+      required: [message, mode, caseId, mailboxEmail]
+      properties:
+        message: { $ref: "#/components/schemas/EmailMessage" }
+        mode: { type: string, enum: [personal, support] }
+        caseId: { type: ["string", "null"] }
+        mailboxEmail: { type: string }
+    CompanionCaseUpdate:
+      type: object
+      additionalProperties: false
+      required: [assignedTo, nextActionBy, expectedAssignedTo, expectedNextActionBy, expectedModifiedAt]
+      properties:
+        assignedTo: { type: string, minLength: 1, maxLength: 200 }
+        nextActionBy: { type: string, maxLength: 100 }
+        note: { type: string, maxLength: 4000 }
+        expectedAssignedTo: { type: string }
+        expectedNextActionBy: { type: string }
+        expectedModifiedAt: { type: string }
+    OutlookReplyRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        instructions: { type: string, maxLength: 2000 }
+    OutlookReplyProposal:
+      type: object
+      required: [text, sources]
+      properties:
+        text: { type: string }
+        sources: { type: array, items: { $ref: "#/components/schemas/NextStepSource" } }
+    OutlookAuthChallenge:
+      type: object
+      additionalProperties: false
+      required: [challenge]
+      properties:
+        challenge: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+    OutlookAuthApproval:
+      type: object
+      additionalProperties: false
+      required: [requestId]
+      properties:
+        requestId: { type: string, pattern: "^[a-f0-9]{64}$" }
+    OutlookAuthResume:
+      type: object
+      required: [account]
+      properties:
+        account: { type: string, minLength: 1, maxLength: 320 }
+    OutlookAuthExchange:
+      type: object
+      additionalProperties: false
+      required: [requestId, verifier]
+      properties:
+        requestId: { type: string, pattern: "^[a-f0-9]{64}$" }
+        verifier: { type: string, minLength: 43, maxLength: 128 }
+    SignatureLogoInput:
+      type: object
+      required: [size, contentType]
+      properties:
+        size: { type: integer, minimum: 1, maximum: 2097152 }
+        contentType: { type: string, enum: [image/png, image/jpeg] }
+    SignatureLogoUpload:
+      type: object
+      required: [id, uploadURL]
+      properties:
+        id: { type: string, format: uuid }
+        uploadURL: { type: string }
+    SignatureLogo:
+      type: object
+      required: [id, src]
+      properties:
+        id: { type: string, format: uuid }
+        src: { type: string }
+    MailboxReadState:
+      type: object
+      required: [isRead]
+      properties:
+        isRead: { type: boolean }
+    EmailPreferences:
+      type: object
+      properties:
+        format: { type: string, enum: [html, text] }
+        fontFamily: { type: string, enum: [Aptos, Calibri, Arial] }
+        fontSize: { type: integer, minimum: 8, maximum: 28 }
+        plainFontFamily: { type: string, enum: [Calibri, Arial] }
+        plainFontSize: { type: integer, minimum: 8, maximum: 28 }
+        autosave: { type: boolean }
+        markReadOnSelectionChange: { type: boolean }
+        defaultNewSignatureId: { type: [string, "null"], format: uuid }
+        defaultReplySignatureId: { type: [string, "null"], format: uuid }
+    EmailSignatureInput:
+      type: object
+      required: [name, html]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        html: { type: string, maxLength: 512000 }
+    EmailSignatureUpdate:
+      allOf:
+        - { $ref: "#/components/schemas/EmailSignatureInput" }
+        - type: object
+          required: [revision]
+          properties:
+            revision: { type: integer, minimum: 1 }
+    EmailSignature:
+      allOf:
+        - { $ref: "#/components/schemas/EmailSignatureInput" }
+        - type: object
+          required: [id, revision, text]
+          properties:
+            id: { type: string, format: uuid }
+            revision: { type: integer, minimum: 1 }
+            text: { type: string }
+    DraftPreparation:
+      type: object
+      required: [revision, phase, fileIndex, fileCount, fileName, fileBytes, fileSize, transferredBytes, totalBytes, cancelRequested, updatedAt]
+      properties:
+        revision: { type: integer }
+        phase: { type: string, enum: [preparing, transferring, dispatching, accepted, cancelled, failed, unknown] }
+        fileIndex: { type: integer }
+        fileCount: { type: integer }
+        fileName: { type: string }
+        fileBytes: { type: integer }
+        fileSize: { type: integer }
+        transferredBytes: { type: integer }
+        totalBytes: { type: integer }
+        cancelRequested: { type: boolean }
+        updatedAt: { type: string, format: date-time }
+    EmailWorkspaceDraftSummary:
+      type: object
+      required: [id, revision, contextKey, action, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        revision: { type: integer, minimum: 1 }
+        contextKey: { type: string, maxLength: 2300 }
+        action: { type: string, enum: [new, reply, replyAll, forward] }
+        caseId: { type: string }
+        sourceMessageId: { type: string }
+        updatedAt: { type: string, format: date-time }
+        status: { type: string, enum: [active, saving, sending, send_unknown, save_unknown, discarding] }
+    EmailWorkspaceDraftInput:
+      type: object
+      required: [contextKey, action, subject, to, cc, bcc, html, text, signatureId, attachmentRefs]
+      properties:
+        contextKey: { type: string, minLength: 1, maxLength: 2300 }
+        caseId: { type: string }
+        sourceMessageId: { type: string, maxLength: 2048 }
+        action: { type: string, enum: [new, reply, replyAll, forward] }
+        subject: { type: string, maxLength: 998 }
+        to: { type: array, maxItems: 100, items: { type: string, format: email } }
+        cc: { type: array, maxItems: 100, items: { type: string, format: email } }
+        bcc: { type: array, maxItems: 100, items: { type: string, format: email } }
+        html: { type: string, maxLength: 512000 }
+        text: { type: string }
+        signatureId: { type: [string, "null"] }
+        attachmentRefs:
+          type: array
+          maxItems: 100
+          description: Attachment metadata references only, never URLs or file bytes
+          items: { type: object, additionalProperties: true }
+    EmailWorkspaceDraftUpdate:
+      allOf:
+        - { $ref: "#/components/schemas/EmailWorkspaceDraftInput" }
+        - type: object
+          required: [revision]
+          properties:
+            revision: { type: integer, minimum: 1 }
+    EmailWorkspaceDraft:
+      allOf:
+        - { $ref: "#/components/schemas/EmailWorkspaceDraftInput" }
+        - { $ref: "#/components/schemas/EmailWorkspaceDraftSummary" }
+        - type: object
+          properties:
+            microsoftAttachments:
+              type: array
+              description: Server-read Outlook file metadata; files remain in Microsoft until canonical delivery. Read-only and not selectable by browser-supplied IDs.
+              items:
+                type: object
+                required: [id, name, contentType, sizeBytes, isInline]
+                properties:
+                  id: { type: string }
+                  name: { type: string }
+                  contentType: { type: string }
+                  sizeBytes: { type: integer }
+                  isInline: { type: boolean }
+                  contentId: { type: string }
+    EmailWorkspace:
+      type: object
+      required: [identity, preferences, signatures, drafts]
+      properties:
+        identity:
+          type: object
+          required: [mode, mailboxEmail]
+          properties:
+            mode: { type: string, enum: [personal, support] }
+            mailboxEmail: { type: string, format: email }
+        preferences: { $ref: "#/components/schemas/EmailPreferences" }
+        signatures:
+          type: array
+          items: { $ref: "#/components/schemas/EmailSignature" }
+        drafts:
+          type: array
+          items: { $ref: "#/components/schemas/EmailWorkspaceDraftSummary" }
+    NextStepSource:
+      type: object
+      required: [id, title]
+      properties:
+        id: { type: string }
+        title: { type: string }
+    NextStepProposal:
+      type: object
+      required: [text, sources]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 4000 }
+        sources:
+          type: array
+          items: { $ref: "#/components/schemas/NextStepSource" }
+    ApprovedNextStep:
+      type: object
+      required: [text, sources, revision, approvedBy, approvedAt]
+      properties:
+        text: { type: string }
+        sources:
+          type: array
+          items: { $ref: "#/components/schemas/NextStepSource" }
+        revision: { type: integer, minimum: 1 }
+        approvedBy: { type: string }
+        approvedAt: { type: string }
+    CaseCustomerReference:
+      type: object
+      required: [id, name, status]
+      properties:
+        id:
+          type: [string, "null"]
+          description: Original opaque case link, including when the CRM record is missing
+        name: { type: [string, "null"] }
+        status: { type: string, enum: [found, missing, unlinked] }
+        serialNumber:
+          type: [string, "null"]
+          description: Present only for a linked asset
+    CaseCustomerContext:
+      type: object
+      required: [caseId, account, contact, asset]
+      properties:
+        caseId: { type: string }
+        account: { $ref: "#/components/schemas/CaseCustomerReference" }
+        contact: { $ref: "#/components/schemas/CaseCustomerReference" }
+        asset: { $ref: "#/components/schemas/CaseCustomerReference" }
+    CaseNextStepState:
+      type: object
+      required: [recommendation]
+      properties:
+        recommendation:
+          anyOf:
+            - { $ref: "#/components/schemas/ApprovedNextStep" }
+            - { type: "null" }
+    NextStepSuggestionInput:
+      type: object
+      additionalProperties: false
+      properties:
+        refresh: { type: boolean, default: false }
+    NextStepApprovalInput:
+      type: object
+      additionalProperties: false
+      required: [text, sourceIds, expectedRevision]
+      properties:
+        text: { type: string, minLength: 1, maxLength: 4000 }
+        sourceIds:
+          type: array
+          maxItems: 20
+          uniqueItems: true
+          items: { type: string, minLength: 1, maxLength: 2000 }
+        expectedRevision: { type: ["integer", "null"], minimum: 1 }
+    QuickStepAction:
+      oneOf:
+        - type: object
+          required: [type, target]
+          properties: { type: { type: string, enum: [navigate] }, target: { type: string, enum: [home, triage, personal, dashboard] } }
+        - type: object
+          required: [type, status]
+          properties: { type: { type: string, enum: [setStatus] }, status: { type: string, enum: [New/Unassigned, In Progress, Solution Identified, Pending Resolution, Closed] } }
+        - type: object
+          required: [type, to]
+          properties: { type: { type: string, enum: [assign] }, to: { type: string, enum: [self, unassigned] } }
+        - type: object
+          required: [type, content]
+          properties: { type: { type: string, enum: [addNote] }, content: { type: string, minLength: 1, maxLength: 2000 } }
+        - type: object
+          required: [type, workspace]
+          properties: { type: { type: string, enum: [openWorkspace] }, workspace: { type: string, enum: [email, teams, kb] } }
+    QuickStep:
+      type: object
+      required: [id, name, shortcut, enabled, position, action]
+      properties:
+        id: { type: string }
+        name: { type: string, minLength: 1, maxLength: 100 }
+        shortcut: { type: [string, "null"], maxLength: 64 }
+        enabled: { type: boolean }
+        position: { type: integer, minimum: 0, maximum: 1000 }
+        action: { $ref: "#/components/schemas/QuickStepAction" }
+    QuickStepInput:
+      type: object
+      required: [name, shortcut, enabled, action]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        shortcut: { type: [string, "null"], maxLength: 64 }
+        enabled: { type: boolean }
+        position: { type: integer, minimum: 0, maximum: 1000 }
+        action: { $ref: "#/components/schemas/QuickStepAction" }
+    QuickStepPatch:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        shortcut: { type: [string, "null"], maxLength: 64 }
+        enabled: { type: boolean }
+        position: { type: integer, minimum: 0, maximum: 1000 }
+        action: { $ref: "#/components/schemas/QuickStepAction" }
+    CrmWorkspaceData:
+      type: object
+      required: [accounts, contacts, assets, serviceLocations, truncated]
+      properties:
+        accounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/CrmAccount"
+        contacts:
+          type: array
+          items:
+            $ref: "#/components/schemas/CrmContact"
+        assets:
+          type: array
+          items:
+            $ref: "#/components/schemas/CrmAsset"
+        serviceLocations:
+          type: array
+          items:
+            $ref: "#/components/schemas/CrmServiceLocation"
+        truncated:
+          type: boolean
+        nextOffset:
+          type: ["integer", "null"]
+        recordCounts:
+          type: array
+          items:
+            $ref: "#/components/schemas/CrmAccountCounts"
+    CrmAccountCounts:
+      type: object
+      required: [id, contacts, assets]
+      properties:
+        id: { type: string }
+        contacts: { type: integer }
+        assets: { type: integer }
+    CrmAccount:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        accountNumberUs: { type: string }
+        accountNumberUk: { type: string }
+    CrmContact:
+      type: object
+      required: [id, accountId, name, phone]
+      properties:
+        id: { type: string }
+        accountId: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        email: { type: string }
+    CrmReassignmentInput:
+      type: object
+      additionalProperties: false
+      required: [accountId, expectedAccountId]
+      properties:
+        accountId: { type: string, minLength: 1, maxLength: 2000 }
+        expectedAccountId: { type: string, minLength: 1, maxLength: 2000 }
+    CreateTechDeskContactInput:
+      type: object
+      additionalProperties: false
+      required: [accountId, name]
+      properties:
+        accountId: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        phone: { type: string, maxLength: 100 }
+        email: { type: string, format: email, maxLength: 320 }
+    CrmAsset:
+      type: object
+      required: [id, accountId, name, serialNumber]
+      properties:
+        id: { type: string }
+        accountId: { type: string }
+        name: { type: string }
+        serialNumber: { type: string }
+        modelNumber: { type: string }
+        serviceLocationId: { type: string }
+    CreateTechDeskAssetInput:
+      type: object
+      additionalProperties: false
+      required: [accountId, name, serialNumber]
+      properties:
+        accountId: { type: string, minLength: 1 }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        serialNumber: { type: string, minLength: 1, maxLength: 200 }
+    CrmSourceInfo:
+      type: object
+      required: [source, importedAt, accountCount, contactCount, assetCount]
+      properties:
+        source:
+          type: string
+          enum: [seed, csv, live]
+        importedAt: { type: ["string", "null"] }
+        accountCount: { type: integer }
+        contactCount: { type: integer }
+        assetCount: { type: integer }
+        # live-provider only fields
+        liveFetchedAt: { type: ["string", "null"] }
+        liveError: { type: ["string", "null"] }
+        liveProvider: { type: ["string", "null"] }
+    CrmRefreshError:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    CrmCsvSnapshot:
+      type: object
+      required: [accountsCsv, contactsCsv, assetsCsv]
+      properties:
+        accountsCsv: { type: string, minLength: 1 }
+        contactsCsv: { type: string, minLength: 1 }
+        assetsCsv: { type: string }
+    CrmRejectedRow:
+      type: object
+      required: [row, reason]
+      properties:
+        row: { type: integer }
+        reason: { type: string }
+    CrmEntityImportResult:
+      type: object
+      required: [loaded, rejected]
+      properties:
+        loaded: { type: integer }
+        rejected:
+          type: array
+          items:
+            $ref: "#/components/schemas/CrmRejectedRow"
+    CrmImportSummary:
+      type: object
+      required: [source, importedAt, accounts, contacts, assets]
+      properties:
+        source:
+          type: string
+          enum: [csv]
+        importedAt: { type: string }
+        accounts:
+          $ref: "#/components/schemas/CrmEntityImportResult"
+        contacts:
+          $ref: "#/components/schemas/CrmEntityImportResult"
+        assets:
+          $ref: "#/components/schemas/CrmEntityImportResult"
+    CrmImportError:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+        accounts:
+          $ref: "#/components/schemas/CrmEntityImportResult"
+        contacts:
+          $ref: "#/components/schemas/CrmEntityImportResult"
+        assets:
+          $ref: "#/components/schemas/CrmEntityImportResult"
+    EmailMessage:
+      type: object
+      required: [id, from, fromEmail, direction, timestamp, subject, body, isRead]
+      properties:
+        caseHistorySaved:
+          type: boolean
+          description: False when delivery was accepted but shared history awaits recovery. Never resend solely to repair history.
+        id: { type: string }
+        from: { type: string }
+        fromEmail: { type: string }
+        direction:
+          type: string
+          enum: [inbound, outbound]
+        timestamp: { type: string }
+        subject: { type: string }
+        body: { type: string }
+        isRead: { type: boolean }
+        hasAttachment: { type: boolean }
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmailAttachment"
+        toRecipients:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmailRecipient"
+        ccRecipients:
+          type: array
+          items:
+            $ref: "#/components/schemas/EmailRecipient"
+        source:
+          type: string
+          enum: [tagged, attached]
+    AttachEmailInput:
+      type: object
+      required: [graphMessageId, mailbox]
+      properties:
+        graphMessageId: { type: string, minLength: 1 }
+        mailbox:
+          type: string
+          enum: [personal, shared]
+          description: Which mailbox the message was browsed from. The server resolves the actual email address from the authenticated session or configured shared mailbox env var.
+    AttachEmailResult:
+      type: object
+      required: [ok, id]
+      properties:
+        ok: { type: boolean }
+        id: { type: string }
+    EmailAttachment:
+      type: object
+      required: [id, name, source]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        sizeBytes: { type: integer }
+        contentType: { type: string }
+        source:
+          type: string
+          enum: [email, upload]
+        emailId: { type: string }
+    EmailRecipient:
+      type: object
+      required: [address]
+      properties:
+        address: { type: string }
+        name: { type: string }
+    OriginalEmailAttachment:
+      type: object
+      required: [sourceMessageId, attachmentId]
+      properties:
+        sourceMessageId: { type: string, minLength: 1 }
+        attachmentId: { type: string, minLength: 1 }
+        name: { type: string }
+        contentType: { type: string }
+    KnowledgeBaseEmailAttachment:
+      type: object
+      required: [documentId]
+      properties:
+        documentId: { type: string, minLength: 1 }
+        name: { type: string }
+        contentType: { type: string }
+    EmailInput:
+      type: object
+      required: [subject, body, toEmail]
+      properties:
+        subject: { type: string, minLength: 1 }
+        body: { type: string, minLength: 1 }
+        bodyHtml:
+          type: string
+          maxLength: 512000
+          description: Optional rich email body. The server sanitizes it and derives the readable text fallback.
+        workspaceDraftId:
+          type: string
+          format: uuid
+        workspaceDraftRevision:
+          type: integer
+          minimum: 1
+        sourceMessageId:
+          type: string
+          maxLength: 2048
+          description: Original admitted case message used by this working draft, including forwards.
+        toEmail: { type: string, minLength: 1 }
+        cc: { type: string }
+        bcc: { type: string }
+        replyToMessageId:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: ID of an admitted case email to reply to. The server resolves its mailbox-owned Graph identity.
+        originalAttachments:
+          type: array
+          description: Attachment references from a message already on this case. The server resolves file contents from Graph.
+          items:
+            $ref: "#/components/schemas/OriginalEmailAttachment"
+        knowledgeBaseAttachments:
+          type: array
+          description: SharePoint Knowledge Base document references. The server resolves and attaches the current file bytes.
+          items:
+            $ref: "#/components/schemas/KnowledgeBaseEmailAttachment"
+    EmailReadResult:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+    GraphServiceStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [connected, missing_credentials, error]
+        error: { type: ["string", "null"] }
+    TeamsMessage:
+      type: object
+      required: [id, from, role, direction, timestamp, body]
+      properties:
+        id: { type: string }
+        from: { type: string }
+        role: { type: string }
+        direction:
+          type: string
+          enum: [inbound, outbound]
+        timestamp: { type: string }
+        body: { type: string }
+        deliveredVia:
+          type: string
+          enum: [teams, email_fallback]
+          description: >
+            How the message was actually delivered. "teams" = posted to the
+            Graph chat. "email_fallback" = Teams post was blocked by Graph
+            permissions so an email notification was sent instead.
+    TeamsMessageInput:
+      type: object
+      required: [body]
+      properties:
+        body: { type: string, minLength: 1 }
+        recipientEmail:
+          type: string
+          description: >
+            Optional UPN/email of a recipient to add as a chat member before
+            posting the message. Required when looping-in a colleague so they
+            can see the thread in their own Teams client.
+        recipientEmails:
+          type: array
+          items: { type: string }
+          description: Optional UPN/emails of colleagues to add as chat members before posting.
+    TeamsThreadInput:
+      type: object
+      required: [label, recipientEmails]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          description: A clear internal label for the new discussion.
+        recipientEmails:
+          type: array
+          minItems: 1
+          items: { type: string }
+          description: Colleagues who are initial members of the new group chat.
+    TeamsThread:
+      type: object
+      required: [id, label, isLegacy, createdAt, updatedAt, participants, lastMessagePreview, canSend]
+      properties:
+        id:
+          type: string
+          description: Opaque TechDesk thread ID. This is not a Microsoft Graph chat ID.
+        label: { type: string }
+        isLegacy:
+          type: boolean
+          description: True for a case's pre-existing single Teams chat.
+        createdAt: { type: string }
+        updatedAt: { type: string }
+        participants:
+          type: array
+          items:
+            $ref: "#/components/schemas/TeamsChatMember"
+        lastMessagePreview:
+          type: ["string", "null"]
+        canSend:
+          type: boolean
+          description: >
+            True only when the current agent has a valid delegated Microsoft
+            connection and is a member of this thread. False means its history
+            is available read-only.
+    TeamsChatMember:
+      type: object
+      required: [id, displayName]
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        email: { type: ["string", "null"] }
+    MicrosoftAuthStatus:
+      type: object
+      required: [connected, configured]
+      properties:
+        connected:
+          type: boolean
+          description: True when the agent holds a valid Microsoft delegated token.
+        configured:
+          type: boolean
+          description: True when the server has Graph credentials so OAuth can run.
+        reconnectRequired:
+          type: boolean
+          description: >
+            True when the agent previously connected a Microsoft account but the
+            stored token can no longer be refreshed — they must reconnect.
+        email: { type: ["string", "null"] }
+        displayName: { type: ["string", "null"] }
+    KBStep:
+      type: object
+      required: [id, text]
+      properties:
+        id: { type: string }
+        text: { type: string }
+    KBArticle:
+      type: object
+      required: [id, caseId, caseTitle, rootCause, category, summary, steps, createdAt]
+      properties:
+        id: { type: string }
+        caseId: { type: string }
+        caseTitle: { type: string }
+        rootCause: { type: string }
+        category: { type: string }
+        summary: { type: string }
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/KBStep"
+        createdAt: { type: string }
+    KBArticleInput:
+      type: object
+      required: [caseId, caseTitle, rootCause, category, summary, steps]
+      properties:
+        caseId: { type: string, minLength: 1 }
+        caseTitle: { type: string, minLength: 1 }
+        rootCause: { type: string, minLength: 1 }
+        category: { type: string, minLength: 1 }
+        summary: { type: string }
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/KBStep"
+    ServerConfig:
+      type: object
+      required: [sharedMailboxConfigured]
+      properties:
+        sharedMailboxConfigured:
+          type: boolean
+          description: True when the built-in shared Tech Support inbox is available in the cockpit.
+    GraphStatusInfo:
+      type: object
+      required: [email, teams, sharepoint]
+      properties:
+        email:
+          $ref: "#/components/schemas/GraphServiceStatus"
+        teams:
+          $ref: "#/components/schemas/GraphServiceStatus"
+        sharepoint:
+          $ref: "#/components/schemas/GraphServiceStatus"
+    DirectoryUser:
+      type: object
+      required: [id, displayName, email, jobTitle, department]
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        email:
+          type: [string, "null"]
+          format: email
+        jobTitle:
+          type: [string, "null"]
+        department:
+          type: [string, "null"]
+    GraphServiceError:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    AuthUser:
+      type: object
+      required: [id, email, firstName, lastName, profileImageUrl]
+      properties:
+        id:
+          type: string
+        email:
+          type: [string, 'null']
+          format: email
+        firstName:
+          type: [string, 'null']
+        lastName:
+          type: [string, 'null']
+        profileImageUrl:
+          type: [string, 'null']
+    AuthUserEnvelope:
+      type: object
+      required: [user]
+      properties:
+        user:
+          oneOf:
+            - $ref: '#/components/schemas/AuthUser'
+            - type: 'null'
+    MobileTokenExchangeRequest:
+      type: object
+      required: [code, code_verifier, redirect_uri, state]
+      properties:
+        code:
+          type: string
+          minLength: 1
+        code_verifier:
+          type: string
+          minLength: 1
+        redirect_uri:
+          type: string
+          minLength: 1
+          format: uri
+        state:
+          type: string
+          minLength: 1
+        nonce:
+          type: string
+          minLength: 1
+    MobileTokenExchangeSuccess:
+      type: object
+      required: [token]
+      properties:
+        token:
+          type: string
+    LogoutSuccess:
+      type: object
+      required: [success]
+      properties:
+        success:
+          type: boolean
+          const: true
+    ErrorEnvelope:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+    CrmServiceLocation:
+      type: object
+      required: [id, accountId, name]
+      properties:
+        id: { type: string }
+        accountId: { type: string }
+        name: { type: string }
+        serviceLocId: { type: ["string", "null"] }
+        addressName: { type: ["string", "null"] }
+        street1: { type: ["string", "null"] }
+        street2: { type: ["string", "null"] }
+        city: { type: ["string", "null"] }
+        state: { type: ["string", "null"] }
+        zipCode: { type: ["string", "null"] }
+        country: { type: ["string", "null"] }
+        specialInstructions: { type: ["string", "null"] }
+        serviceContactId: { type: ["string", "null"] }
+        statecode: { type: ["integer", "null"] }
+    CreateCaseInput:
+      type: object
+      required: [accountId, title]
+      properties:
+        accountId: { type: string }
+        contactId: { type: ["string", "null"] }
+        assetId: { type: ["string", "null"] }
+        newContact:
+          $ref: "#/components/schemas/CreateTechDeskContactInput"
+        newAsset:
+          $ref: "#/components/schemas/CreateTechDeskAssetInput"
+        title: { type: string }
+        description: { type: string }
+        aiSummary: { type: string }
+        priority: { type: string }
+        category: { type: string }
+        owner: { type: string }
+        assignedTo: { type: string }
+    CreateCaseResult:
+      type: object
+      required: [caseId, title, accountId, contactId, priority, category, description, owner, assignedTo]
+      properties:
+        caseId: { type: string }
+        title: { type: string }
+        accountId: { type: string }
+        contactId: { type: ["string", "null"] }
+        assetId: { type: ["string", "null"] }
+        priority: { type: string }
+        category: { type: string }
+        description: { type: string }
+        aiSummary: { type: string }
+        owner: { type: string }
+        assignedTo: { type: string }
+        contact:
+          oneOf:
+            - $ref: "#/components/schemas/CrmContact"
+            - type: "null"
+        asset:
+          oneOf:
+            - $ref: "#/components/schemas/CrmAsset"
+            - type: "null"
+    DraftCaseSummaryInput:
+      type: object
+      additionalProperties: false
+      required: [title, notes]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 300 }
+        notes: { type: string, minLength: 1, maxLength: 4000 }
+    DraftCaseSummaryResult:
+      type: object
+      required: [summary]
+      properties:
+        summary: { type: string }
+    Case:
+      type: object
+      required: [id, title, accountId, contactId, priority, status, slaSecondsRemaining, description, category, assignedTo, createdAt, modifiedAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        accountId: { type: string }
+        contactId: { type: ["string", "null"] }
+        assetId: { type: ["string", "null"] }
+        priority: { type: string }
+        status: { type: string }
+        slaSecondsRemaining: { type: integer }
+        description: { type: string }
+        category: { type: string }
+        owner: { type: string }
+        assignedTo: { type: string }
+        nextActionBy: { type: string }
+        createdAt: { type: string }
+        modifiedAt: { type: string }
+        aiSummary: { type: string }
+        latestUpdate: { type: string }
+        latestUpdateIsManual: { type: boolean }
+        latestUpdateEmailId: { type: string }
+        latestUpdateEmailAt: { type: string }
+        resolvedAt: { type: ["string", "null"] }
+        resolvedInMinutes: { type: ["integer", "null"] }
+        resolutionEmailStatus:
+          type: ["string", "null"]
+          enum: [claimed, sent, failed, unknown, null]
+        resolutionEmailError: { type: ["string", "null"] }
+        resolutionData:
+          oneOf:
+            - $ref: "#/components/schemas/ConfirmedResolution"
+            - type: "null"
+        resolutionDraft:
+          oneOf:
+            - $ref: "#/components/schemas/ResolutionDraft"
+            - type: "null"
+    CaseLogEntry:
+      type: object
+      required: [id, caseId, type, actor, timestamp, description]
+      properties:
+        id: { type: string }
+        caseId: { type: string }
+        type: { type: string }
+        actor: { type: string }
+        timestamp: { type: string }
+        description: { type: string }
+    CasePatch:
+      type: object
+      properties:
+        accountId: { type: string }
+        contactId: { type: ["string", "null"] }
+        assetId: { type: ["string", "null"] }
+        priority:
+          type: string
+          enum: [CRITICAL, HIGH, MEDIUM, LOW]
+        status: { type: string }
+        category: { type: string }
+        owner: { type: string }
+        assignedTo: { type: string }
+        nextActionBy: { type: string }
+        aiSummary: { type: string }
+        latestUpdate: { type: string }
+        latestUpdateEmailId: { type: string }
+        latestUpdateEmailAt: { type: string }
+    CasePatchResult:
+      type: object
+      required: [caseId, accountId, contactId, assetId, priority, status, category, owner, assignedTo]
+      properties:
+        caseId: { type: string }
+        accountId: { type: string }
+        contactId: { type: ["string", "null"] }
+        assetId: { type: ["string", "null"] }
+        priority:
+          type: string
+          enum: [CRITICAL, HIGH, MEDIUM, LOW]
+        status: { type: string }
+        category: { type: string }
+        owner: { type: string }
+        assignedTo: { type: string }
+        nextActionBy: { type: string }
+        aiSummary: { type: string }
+        latestUpdate: { type: string }
+        latestUpdateIsManual: { type: boolean }
+        latestUpdateEmailId: { type: string }
+        latestUpdateEmailAt: { type: string }
+    LatestUpdateSummaryInput:
+      type: object
+      required: [subject, body]
+      properties:
+        subject: { type: string }
+        body: { type: string }
+        emailId: { type: string }
+        emailTimestamp: { type: string, format: date-time }
+    LatestUpdateSource:
+      type: object
+      required: [status, latestUpdate]
+      properties:
+        status:
+          type: string
+          enum: [verified, stale, missing, unavailable]
+        latestUpdate:
+          type: string
+          description: Saved text whose provenance was checked; clients must not apply it to different local text.
+        subject:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+    LatestUpdateSummaryResult:
+      type: object
+      required: [latestUpdate, applied]
+      properties:
+        latestUpdate: { type: string }
+        applied: { type: boolean }
+    CaseResolutionInput:
+      type: object
+      required: [category, resolvedInMinutes]
+      properties:
+        category: { type: string, minLength: 1 }
+        resolvedInMinutes: { type: number, minimum: 0 }
+        confirmedResolution:
+          $ref: "#/components/schemas/ConfirmedResolution"
+        resolutionEmailAcknowledgment:
+          $ref: "#/components/schemas/ResolutionEmailAcknowledgment"
+    ConfirmedResolution:
+      type: object
+      additionalProperties: false
+      required: [type, summary, steps, confirmedAt, saveToKB, sendEmail, rootCause]
+      properties:
+        type: { type: string, enum: [confirmed, no_response] }
+        summary: { type: string }
+        steps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, text]
+            properties:
+              id: { type: string }
+              text: { type: string }
+        confirmedAt: { type: string }
+        saveToKB: { type: boolean }
+        sendEmail: { type: boolean }
+        rootCause: { type: string }
+    CaseResolutionResult:
+      type: object
+      required: [caseId, resolvedAt]
+      properties:
+        caseId: { type: string }
+        resolvedAt: { type: string }
+        delivery:
+          type: string
+          enum: [sent, already_sent, failed, unknown, not_requested]
+        deliveryError: { type: string }
+    ResolutionEmailAcknowledgment:
+      type: object
+      additionalProperties: false
+      required: [previewToken, acknowledged]
+      properties:
+        previewToken: { type: string, minLength: 1 }
+        acknowledged: { type: boolean, const: true }
+    ResolutionEmailPreview:
+      type: object
+      required: [fromEmail, toEmail, toName, subject, body, previewToken]
+      properties:
+        fromEmail: { type: string }
+        toEmail: { type: ["string", "null"] }
+        toName: { type: ["string", "null"] }
+        subject: { type: string }
+        body: { type: string }
+        previewToken: { type: ["string", "null"] }
+        unavailableReason: { type: string }
+    CaseError:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    SlaBreachCase:
+      type: object
+      required: [caseId, title, assignedTo, category, priority, slaSecondsRemaining]
+      properties:
+        caseId: { type: string }
+        title: { type: string }
+        assignedTo: { type: string }
+        category: { type: string }
+        priority: { type: string }
+        slaSecondsRemaining: { type: number }
+    MttrCategory:
+      type: object
+      required: [category, avgMinutes, caseCount]
+      properties:
+        category: { type: string }
+        avgMinutes: { type: number }
+        caseCount: { type: integer }
+    WeeklyCaseVolume:
+      type: object
+      required: [weekStart, opened, closed, openBacklog]
+      properties:
+        weekStart:
+          type: string
+          format: date-time
+          description: Monday at 00:00 UTC for the represented calendar week.
+        opened: { type: integer, minimum: 0 }
+        closed:
+          type: integer
+          minimum: 0
+          description: Cases with a resolution timestamp during the week.
+        openBacklog:
+          type: integer
+          minimum: 0
+          description: Cases open at the end of the represented week.
+    QueueStats:
+      type: object
+      required: [byStatus, slaBreaches, byAssignee, mttrByCategory, weeklyCaseVolume, kbArticlesThisWeek, overallAvgMttrMinutes, lastUpdated, solutionIdentifiedCount]
+      properties:
+        byStatus:
+          type: object
+          additionalProperties: { type: integer }
+        slaBreaches:
+          type: array
+          items:
+            $ref: "#/components/schemas/SlaBreachCase"
+        byAssignee:
+          type: object
+          additionalProperties: { type: integer }
+        mttrByCategory:
+          type: array
+          items:
+            $ref: "#/components/schemas/MttrCategory"
+        weeklyCaseVolume:
+          type: array
+          minItems: 12
+          maxItems: 12
+          items:
+            $ref: "#/components/schemas/WeeklyCaseVolume"
+        kbArticlesThisWeek: { type: integer }
+        overallAvgMttrMinutes: { type: number }
+        lastUpdated: { type: string }
+        avgTimeToSolutionMinutes:
+          type: number
+          nullable: true
+          description: >
+            Average minutes from case creation to first "Solution Identified" transition,
+            across all cases that have reached that stage. Null when no cases have done so.
+        solutionIdentifiedCount:
+          type: integer
+          description: Number of cases that have ever reached the "Solution Identified" stage.
+    CaseFileAttachment:
+      type: object
+      required: [id, caseId, name, sizeBytes, contentType, uploadedBy, uploadedAt]
+      properties:
+        id: { type: string }
+        caseId: { type: string }
+        name: { type: string }
+        sizeBytes: { type: integer, minimum: 1 }
+        contentType: { type: string }
+        uploadedBy: { type: string }
+        uploadedAt: { type: string, format: date-time }
+    ResolutionDraft:
+      type: object
+      required: [summary, steps, revision]
+      properties:
+        summary: { type: string }
+        steps:
+          type: array
+          items: { type: string }
+        revision: { type: integer, minimum: 1 }
+        unavailableSources:
+          type: array
+          description: Context sources unavailable while creating this partial draft; omitted when all requested sources were available.
+          items: { type: string, enum: [email, Teams, SharePoint, attachments] }
+    ResolutionDraftInput:
+      type: object
+      additionalProperties: false
+      required: [summary, steps, expectedRevision]
+      properties:
+        summary: { type: string }
+        steps:
+          type: array
+          items: { type: string }
+        expectedRevision:
+          type: ["integer", "null"]
+    ResolutionDraftRefreshInput:
+      type: object
+      additionalProperties: false
+      required: [refresh, expectedRevision]
+      properties:
+        refresh: { type: boolean, enum: [true] }
+        expectedRevision: { type: integer, minimum: 1 }
+    RequestCaseAttachmentUploadInput:
+      type: object
+      required: [name, size, contentType]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 255 }
+        size: { type: integer, minimum: 1, maximum: 26214400 }
+        contentType: { type: string, minLength: 1, maxLength: 255 }
+    CaseAttachmentUploadTarget:
+      type: object
+      required: [attachmentId, uploadURL]
+      properties:
+        attachmentId: { type: string }
+        uploadURL: { type: string, format: uri }
+    CompleteCaseAttachmentUploadInput:
+      type: object
+      required: [attachmentId]
+      properties:
+        attachmentId: { type: string, minLength: 1 }

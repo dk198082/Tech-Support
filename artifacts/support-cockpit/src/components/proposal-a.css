@@ -1,0 +1,122 @@
+.case-action-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  overflow-x: auto;
+  padding: 8px 10px;
+  border-bottom: 1px solid #dfe6f0;
+  background: white;
+}
+
+.case-action-tabs button {
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 30px;
+  padding: 5px 6px;
+  border-radius: 5px;
+  color: #697a94;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.case-action-tabs button:hover,
+.case-action-tabs button.active {
+  background: #e8f0ff;
+  color: #245bc1;
+}
+
+.case-action-tabs button.resolve-tab {
+  background: #1e2761;
+  color: white;
+}
+
+.case-action-tabs button.resolve-tab:hover {
+  background: #303c88;
+}
+
+.case-action-tabs button:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+.case-action-tabs button:focus-visible {
+  outline: 2px solid #3478f6;
+  outline-offset: 1px;
+}
+
+.case-workspace-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border: 1px solid #d0dbe9;
+  border-radius: 5px;
+  background: white;
+  color: #405b80;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.case-workspace-action:hover {
+  border-color: #a8c3e7;
+  background: #f2f7ff;
+}
+
+.case-workspace-action.resolve {
+  border-color: #1e2761;
+  background: #1e2761;
+  color: white;
+}
+
+.case-workspace-action.resolve:hover {
+  background: #303c88;
+}
+
+.case-workspace-action:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}
+
+.case-workspace-action:focus-visible {
+  outline: 2px solid #3478f6;
+  outline-offset: 1px;
+}
+
+.case-mobile-toolbar {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .case-mobile-toolbar {
+    display: flex;
+    min-height: 46px;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 12px;
+    border-bottom: 1px solid #dfe5ef;
+    background: #f7f9fc;
+  }
+  .case-action-panel {
+    position: fixed !important;
+    z-index: 29;
+    top: 56px;
+    right: 0;
+    width: min(640px, calc(100vw - 48px));
+    height: calc(100dvh - 56px);
+    box-shadow: -8px 0 24px #142b4926;
+  }
+}
+
+@media (max-width: 767px) {
+  .case-mobile-toolbar {
+    padding-left: 96px;
+  }
+}

@@ -1,0 +1,49 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap");
+
+:root {
+  --background: 0 0% 100%;
+  --foreground: 222 47% 14%;
+  --border: 240 6% 90%;
+  --card: 0 0% 100%;
+  --card-foreground: 222 47% 14%;
+  --sidebar: 234 55% 24%;
+  --sidebar-foreground: 0 0% 100%;
+  --sidebar-border: 234 55% 30%;
+  --sidebar-primary: 211 100% 50%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 234 55% 30%;
+  --sidebar-accent-foreground: 0 0% 100%;
+  --sidebar-ring: 211 100% 50%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 222 47% 14%;
+  --primary: 211 100% 50%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 240 6% 92%;
+  --secondary-foreground: 240 4% 24%;
+  --muted: 210 17% 95%;
+  --muted-foreground: 240 4% 46%;
+  --accent: 211 100% 50%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 3 100% 59%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 240 6% 90%;
+  --ring: 211 100% 50%;
+  --font-sans: "Inter", sans-serif;
+}
+
+.techdesk-current {
+  font-family: Inter, sans-serif;
+  color: #18243a;
+}
+
+.techdesk-current * {
+  box-sizing: border-box;
+}
+
+.techdesk-current button {
+  font: inherit;
+}
+
+.techdesk-current .case-header-compact {
+  --header-compact: 1;
+}

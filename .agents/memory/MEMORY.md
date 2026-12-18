@@ -1,0 +1,63 @@
+# Memory index
+
+- [Azure PostgreSQL primary schema](azure-postgres-schema.md) — all TechDesk tables run in Azure PostgreSQL (`AZURE_PG_SCHEMA`); sessions use `techdesk_sessions` to avoid colliding with shared `crm.sessions`.
+- [Azure Blob Storage and PostgreSQL KB](azure-blob-and-kb-storage.md) — flat opaque blob keys via signed API proxy, legacy `/objects/` read fallback, and PostgreSQL KB articles with read-only SharePoint Documents search.
+- [Outlook pilot retirement](outlook-pilot-retirement.md) — retire duplicate communication UI for the pilot, preserving recovery, case tools, backend tracking and reversible rollout.
+
+- [Outlook hosting access](outlook-hosting-access.md) — private hosting can redirect the task pane to blocked Replit sign-in before TechDesk loads.
+- [Outlook reference scope](outlook-reference-baseline.md) — visuals are already close; use Classic Outlook evidence for targeted, configurable behavior rather than a redesign.
+- [Outlook email workspace](outlook-email-workspace.md) — signatures are agent/sender-owned; Microsoft recovery drafts never bypass canonical send and case-admission paths.
+- [Outlook customer context](outlook-customer-context.md) — routine case reads stay case-scoped; full CRM collections belong to reviewed creation lookups.
+- [Signature image authority](signature-image-authority.md) — private agent/sender logos become CID attachments before dispatch; validated objects must not remain writable by upload URLs.
+- [CRM provider seam](crm-provider-seam.md) — CRM sources plug in behind a CrmProvider interface; opaque IDs, snapshot replace not merge, cockpit models stay CRM-independent.
+- [CRM refresh authority](crm-refresh-authority.md) — timestamp/count watermarks lack a deletion contract; complete content checks preserve shadow-DB authority.
+- [Authentication identity and sessions](replit-auth-setup.md) — Entra is the visible login provider; immutable tenant/object bindings and fixed origins protect account identity and OIDC redirects.
+- [D365 PostgreSQL connection quirks](d365-postgres-connection.md) — Manual URL parsing, SSL, separate concurrent clients, flexible column mapping, and unique-order snapshot pagination.
+- [Outlook intake database locking](outlook-intake-database.md) — reuse the lock connection across separate durable transactions; never acquire nested pool slots or archive while locked.
+- [Generated query hook options](generated-query-hook-options.md) — Custom TanStack query options require an explicit queryKey in this generated client.
+- [Case Journey insights](case-journey-insights.md) — Stage timestamps come from case activity history; compact display formatting should preserve scanability without inventing dates.
+- [Graph employee directory](graph-employee-directory.md) — Internal recipient suggestions use a server-side, cached Microsoft Graph directory endpoint; the browser never receives Graph credentials.
+- [Teams user identity](teams-user-identity.md) — Teams messages display the authenticated agent or actual Graph sender, never a fixed demo name.
+- [Directory email validation fix](directory-email-validation.md) — Guest UPNs (#EXT#) from Azure AD fail Zod .email(); fixed by emailOrNull() in directory-store.ts before parse. CRM contacts schema has no email field so cannot produce this error.
+- [API codegen manual exports](api-codegen-manual-exports.md) — Some cockpit API hooks/types are maintained outside the current OpenAPI surface and can be removed by regeneration.
+- [Case queue ownership](case-queue-ownership.md) — MyCases uses normalized Case Owner only; Assigned To is a separate workflow field.
+- [Multi-recipient assignment](multi-recipient-assignment.md) — Sending to several people requires an explicit assignee choice; delivery failure or cancellation must not alter the case.
+- [Next Action By auto-set](next-action-by.md) — Stage-rule auto-set with manual-override guard; api-client-react dist/ must be rebuilt after type changes.
+- [Microsoft delegated OAuth](teams-delegated-oauth.md) — Teams and selected mail use delegated tokens; support sending/background work stays app-only; new scopes require re-consent.
+- [Case header responsive layout](case-header-responsive-layout.md) — Compact controls wrap as whole non-shrinking fields rather than shrinking into truncated pills.
+- [Case email attachments](case-email-attachments.md) — Personal mail attaches via delegated /me; persist a server-fetched snapshot and never render active attachment types inline.
+- [Case email presentation](case-email-presentation.md) — Preserve safe rich formatting across all cases and show each email's earlier conversation, never later correspondence.
+- [Email rendering budgets](email-rendering-budgets.md) — reject resource-exhausting displays as a whole, never silently clip history or insert unsanitized source.
+- [Shared case email history](shared-case-email-history.md) — all authorized agents see admitted case emails regardless of recipients; personal mailbox access stays owner-scoped.
+- [Case email thread identity](case-email-thread-identity.md) — conversation IDs are mailbox-bound; SMTP reply references cross mailbox copies; prepared drafts are not accepted case evidence.
+- [Background case replies](background-case-replies.md) — offline reply admission stays separate from triage; uncertain mailbox scans defer No Response closure.
+- [Case file uploads](case-file-uploads.md) — Local case files use private object storage plus durable case metadata; drop and picker must share one verified upload path.
+- [Case attachment authorization](case-attachment-authorization.md) — authorize the case message and server-owned mailbox; never depend on Graph repeating expanded attachment metadata.
+- [CRM assignment identifiers](crm-assignment-identifiers.md) — Persist employee Owner/Assigned To values as lowercase directory emails; preserve queue and unassigned markers.
+- [Teams composer workflow](teams-composer-workflow.md) — One composer per active chat; colleague selection changes recipients and case status, not the message destination.
+- [Teams thread persistence](teams-thread-persistence.md) — Thread IDs are opaque, mapping writes must not silently downgrade from durable storage, and inbound activity updates durable ordering.
+- [Manual AI content protection](manual-ai-content-protection.md) — Client-side guards are insufficient; agent-edited AI content must win through conditional database writes.
+- [Recommended next step approval](recommended-next-step-approval.md) — Automatically propose from Suggested Resolution, without pinning; save only on agent approval and preserve edits.
+- [Outlook triage read state](outlook-triage-read-state.md) — Outlook unread status controls the inbox dot only; triage remains pending until an agent accepts or rejects it.
+- [Mailbox actions and case links](mailbox-actions-and-case-links.md) — mailbox actions remain available after triage; case badges come from durable server associations, never subject parsing.
+- [Mailbox folder metadata throttling](mailbox-folder-metadata-throttling.md) — keep the well-known Inbox alias visible when Graph temporarily throttles its folder metadata request.
+- [Mailbox folder hierarchy](mailbox-folder-hierarchy.md) — nested shared-Inbox folders mirror Graph parentage while opaque, mailbox-bound references protect Graph folder IDs.
+- [Quick Steps shortcuts](quick-steps-shortcuts.md) — per-agent steps are server-owned preferences; core shortcuts stay reserved and case-changing actions must use durable canonical handlers.
+- [Microsoft 365 authority boundary](m365-authority-boundary.md) — TechDesk is the work surface, not a mailbox replica; M365 owns communications and TechDesk owns support workflow.
+- [Outlook browser preview](outlook-browser-preview.md) — Office.js blanks non-Office iframes; keep browser startup separate and verify in a nested frame.
+- [Support email retention](email-retention-requirements.md) — records must never be permanently deleted; individual PST archives need an online strategy alongside the existing shared-mailbox archive.
+- [Knowledge Base document delivery](kb-document-delivery.md) — open and attach SharePoint files through server-resolved document IDs; never trust browser-supplied file URLs or bytes.
+- [Knowledge Base query ownership](kb-query-ownership.md) — seed searches from meaningful issue terms in the case summary; once shown, never auto-replace an agent's query.
+- [Case identifier format](case-identifier-format.md) — new case IDs are padded to at least five digits; legacy IDs require coordinated migration before renaming.
+- [Email intake review boundary](email-intake-review-boundary.md) — mailbox Create Case analyzes first; persistence and triage acceptance happen only after reviewed form submission.
+- [TechDesk-owned contacts and assets](techdesk-owned-contacts.md) — creation and account reassignments stay TechDesk-only; native Dynamics relationships and historical case accounts remain unchanged.
+- [Asset customer precedence](asset-customer-precedence.md) — asset account wins; manual cross-account choices require Yes, with No leaving the case unchanged.
+- [Manual case summary compatibility](manual-case-summary-compatibility.md) — manual summaries populate both the AI summary and legacy description so all case views remain consistent.
+- [Waiting assignment without waiting stages](waiting-assignment-without-stages.md) — email and internal hand-offs never change stage; external email assigns the shared Waiting on Customer marker.
+- [Case journey UX](case-journey-ux.md) — journey is a compact, read-only, open-by-default history; stage edits and SLA urgency stay in the primary header controls.
+- [Assignment starts active work](assignment-starts-active-work.md) — Assigned is not a lifecycle stage; assigning an intake case moves it to In Progress without regressing later stages.
+- [Resolution email delivery](resolution-email-delivery.md) — customer notices use a reviewed server-built preview, support mailbox, and a durable send-once claim; ambiguous delivery is never retried automatically.
+- [Resolution lifecycle](resolution-lifecycle.md) — Confirmed closes immediately; No Response closes after seven inactive days using a durable background timer.
+- [Case form proposal choice](communication-workspace-width.md) — Proposal A is the approved action-first production layout; Proposal B remains an evidence-first mockup with a wider pane.
+- [Metrics dashboard trends](metrics-dashboard-trends.md) — weekly case flow uses opened/closed columns and an end-of-week open-backlog line on a secondary axis.
+- [Email browser security testing](email-browser-security-testing.md) — use isolated component mounting, not public injection routes or authentication overrides, for hostile-email browser regressions.

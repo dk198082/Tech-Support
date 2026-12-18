@@ -1,0 +1,145 @@
+“Before writing any code, use this wireframe as the visual specification. Match the layout, proportions, and component placement exactly.
+
+╔══════════════════════════════════════════════════════════════════════════════════╗
+║  TOP NAV BAR  [dark navy #1E2761, full width, height: 56px]                     ║
+║  ┌─────────────────────────────────────────────────────────────────────────┐    ║
+║  │ 🔧 TechDesk  [logo/wordmark left]     🔔 3   👤 J. Martinez  ▾  [right] │    ║
+║  └─────────────────────────────────────────────────────────────────────────┘    ║
+╠══════════════════════════════════════════════════════════════════════════════════╣
+║                                                                                  ║
+║  LEFT PANEL (25%)          CENTER PANEL (50%)        RIGHT PANEL (25%)          ║
+║  [bg: #F0F2F5]             [bg: #FFFFFF]             [bg: #F8F9FA]              ║
+║  ┌──────────────────┐      ┌─────────────────────┐   ┌─────────────────────┐   ║
+║  │ 🔍 Phone lookup  │      │ CASE HEADER          │   │ [Email][Teams][KB]  │   ║
+║  │ [search bar]     │      │ ─────────────────── │   │ ─────────────────── │   ║
+║  │                  │      │ CASE-1042            │   │                     │   ║
+║  │ [All][Mine][SLA] │      │ Machine not powering │   │  📧 EMAIL THREAD    │   ║
+║  │ ────────────────│      │                      │   │                     │   ║
+║  │                  │      │ 👤 Acme Corp         │   │  ┌───────────────┐  │   ║
+║  │ ● CASE-1042  🔴  │◄───  │ 📞 J. Smith          │   │  │ FROM: client  │  │   ║
+║  │   Machine down   │      │                      │   │  │ 2 days ago    │  │   ║
+║  │   🕐 0h 45m left │      │ [CRITICAL] [In Prog] │   │  │ Body text...  │  │   ║
+║  │                  │      │                      │   │  └───────────────┘  │   ║
+║  │ ● CASE-1038  🟡  │      │ ─────────────────── │   │  ┌───────────────┐  │   ║
+║  │   Login error    │      │ QUICK ACTION BAR     │   │  │ FROM: agent   │  │   ║
+║  │   🕐 3h 20m left │      │ [📧 Reply][💬 Teams] │   │  │ Yesterday     │  │   ║
+║  │                  │      │ [📞 Call][✅ Resolve] │   │  │ Body text...  │  │   ║
+║  │ ● CASE-1035  🟢  │      │ [🔁 Reassign]        │   │  └───────────────┘  │   ║
+║  │   Config issue   │      │                      │   │  ┌───────────────┐  │   ║
+║  │   🕐 1d 4h left  │      │ ─────────────────── │   │  │ FROM: client  │  │   ║
+║  │                  │      │ [Summary][Log][Email]│   │  │ Today 9:02am  │  │   ║
+║  │ ● CASE-1031  🔵  │      │ [Attachments][Relate]│   │  │ Body text...  │  │   ║
+║  │   SW install     │      │                      │   │  └───────────────┘  │   ║
+║  │   🕐 2d 0h left  │      │  AI SUMMARY          │   │                     │   ║
+║  │                  │      │  ┌─────────────────┐ │   │  ─────────────────  │   ║
+║  │ ● CASE-1029  🔵  │      │  │ Customer reports │ │   │  REPLY COMPOSER    │   ║
+║  │   Parts request  │      │  │ unit failure...  │ │   │  ┌─────────────┐  │   ║
+║  │   🕐 2d 6h left  │      │  └─────────────────┘ │   │  │ To: [auto]  │  │   ║
+║  │                  │      │                      │   │  │ Subj: RE:   │  │   ║
+║  │ ● CASE-1025  🟢  │      │  FIELDS GRID         │   │  │ CASE-1042   │  │   ║
+║  │   Training req   │      │  ┌──────┬──────────┐ │   │  │ ─────────── │  │   ║
+║  │   🕐 4d 2h left  │      │  │Owner │ Martinez │ │   │  │ [body text] │  │   ║
+║  │                  │      │  ├──────┼──────────┤ │   │  │ area...     │  │   ║
+║  │ ● CASE-1021  🟢  │      │  │Categ │ Hardware │ │   │  └─────────────┘  │   ║
+║  │   Firmware upd   │      │  ├──────┼──────────┤ │   │  📎 Attach        │   ║
+║  │   🕐 5d 1h left  │      │  │Asset │ SN-44821 │ │   │  [Send & Log ▶]   │   ║
+║  │                  │      │  ├──────┼──────────┤ │   │  [Open Outlook ↗] │   ║
+║  │ ● CASE-1018  🟢  │      │  │Next  │ Today    │ │   │                   │   ║
+║  │   General query  │      │  │Action│ 5:00 PM  │ │   └─────────────────────┘  ║
+║  │   🕐 6d 0h left  │      │  └──────┴──────────┘ │                            ║
+║  │                  │      │                      │                            ║
+║  └──────────────────┘      └─────────────────────┘                            ║
+╚══════════════════════════════════════════════════════════════════════════════════╝
+
+
+COLOR & STYLE SPEC:
+
+Navigation Bar:   #1E2761 (navy)      text: #FFFFFF
+Left Panel:       #F0F2F5 (cool gray) text: #1A1A2E
+Center Panel:     #FFFFFF (white)     text: #1A1A2E
+Right Panel:      #F8F9FA (off-white) text: #1A1A2E
+
+Priority Badges:
+  CRITICAL → bg: #FF3B30  text: white   (red)
+  HIGH     → bg: #FF9500  text: white   (amber)
+  MEDIUM   → bg: #007AFF  text: white   (blue)
+  LOW      → bg: #34C759  text: white   (green)
+
+Status Chips:
+  New/Unassigned      → bg: #E5E5EA  text: #3A3A3C  (gray)
+  Assigned/In Prog    → bg: #007AFF  text: white    (blue)
+  Waiting on Customer → bg: #FF9500  text: white    (amber)
+  Waiting on Internal → bg: #AF52DE  text: white    (purple)
+  Pending Resolution  → bg: #5856D6  text: white    (indigo)
+  Closed              → bg: #34C759  text: white    (green)
+
+SLA Timers:
+  Breached   → #FF3B30 + pulsing red left border on queue card
+  < 2hrs     → #FF9500 (amber)
+  Healthy    → #8E8E93 (muted gray)
+
+Case Queue Cards:
+  Selected  → white bg, #007AFF left border (4px), soft shadow
+  Hover     → #E8EEFF bg
+  Default   → transparent, #E5E5EA bottom border
+
+Quick Action Bar buttons:
+  Style: outlined pill buttons, #007AFF border+text
+  Hover: filled #007AFF, white text
+  'Resolve' button: always #34C759 green fill
+
+
+COMPONENT BEHAVIOR NOTES:
+
+LEFT PANEL
+- Queue cards are clickable, full width
+- Selected card has a 4px blue left border
+- SLA timer counts down in real time (use setInterval mock)
+- Filter tabs [All | Mine | SLA Risk] filter the visible cards
+- Phone lookup search bar filters by mock phone number
+
+CENTER PANEL
+- Case header always visible (sticky), body area scrolls
+- Priority and Status are PILL BUTTONS not dropdowns
+  → clicking cycles through options or opens a small inline picker
+- Quick Action Bar is sticky below the header
+- Tab bar [Summary | Log | Email | Attachments | Related] below action bar
+- Case Log entries: left-aligned timeline, icon + timestamp + text
+- 'Add Note' expands inline below the log — no modal
+
+RIGHT PANEL
+- Three tabs across the top: [📧 Email] [💬 Teams] [📚 KB]
+- Email tab: scrollable thread + reply composer pinned to bottom
+- Teams tab: chat thread + message input + 'Loop in Dept' button
+- KB tab: search bar + scrollable list of solution cards
+- Panel is always visible — not a drawer or overlay
+
+
+RESOLUTION OVERLAY (appears over center panel when ✅ Resolve is clicked):
+
+┌─────────────────────────────────────────────────────┐
+│  RESOLVE CASE — CASE-1042                           │
+│  ─────────────────────────────────────────────────  │
+│  Resolution Type:                                   │
+│  [Resolved: Confirmed ✓]  [Resolved: No Response]  │
+│                                                     │
+│  Root Cause:  [Hardware ▾]                         │
+│                                                     │
+│  Resolution Summary: (required)                     │
+│  ┌─────────────────────────────────────────────┐   │
+│  │ Describe what resolved this case...          │   │
+│  └─────────────────────────────────────────────┘   │
+│                                                     │
+│  Solution Steps:                                    │
+│  1. [                                          ]   │
+│  2. [                                          ]   │
+│  [+ Add Step]                                       │
+│                                                     │
+│  [💾 Save to Knowledge Base    ●ON ]               │
+│  [📧 Send Resolution Email     ●ON ]               │
+│                                                     │
+│  [Cancel]              [✅ Confirm Resolution]      │
+└─────────────────────────────────────────────────────┘
+
+
+Match this wireframe precisely. All panels should be visible simultaneously — this is a fixed-layout cockpit, not a navigational app. No full-page modals. The resolution panel slides in over the center panel only.”

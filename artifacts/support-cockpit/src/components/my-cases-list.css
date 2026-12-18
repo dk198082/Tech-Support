@@ -1,0 +1,117 @@
+.my-cases-shell {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.my-cases-collapsed-rail {
+  display: none;
+}
+
+.my-cases-mobile-opener,
+.my-cases-mobile-close {
+  display: none;
+}
+
+.my-cases-mobile-backdrop {
+  display: none;
+}
+
+.my-cases-shell[data-collapsed="true"] .my-cases-pane {
+  width: 40px !important;
+}
+
+.my-cases-shell[data-collapsed="true"] .my-cases-queue-content {
+  display: none;
+}
+
+.my-cases-shell[data-collapsed="true"] .my-cases-collapsed-rail {
+  display: flex;
+}
+
+@media (max-width: 767px) {
+  .my-cases-shell {
+    width: 0;
+    height: calc(100dvh - 56px);
+    flex: 0 0 0;
+  }
+
+  .my-cases-mobile-opener {
+    position: absolute;
+    top: 7px;
+    left: 8px;
+    z-index: 30;
+    display: block;
+    width: max-content;
+    white-space: nowrap;
+    line-height: 16px;
+    padding: 6px 10px;
+    border: 1px solid #dfe5ef;
+    border-radius: 0 6px 6px 0;
+    background: #fff;
+    color: #1e2761;
+    box-shadow: 0 2px 8px rgb(24 36 58 / 14%);
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .my-cases-mobile-backdrop {
+    position: fixed;
+    inset: 56px 0 0;
+    z-index: 50;
+    display: block;
+    width: 100%;
+    border: 0;
+    background: rgb(24 36 58 / 30%);
+  }
+
+  .my-cases-pane,
+  .my-cases-shell[data-collapsed="true"] .my-cases-pane {
+    display: none;
+  }
+
+  .my-cases-pane.my-cases-pane-mobile-open,
+  .my-cases-shell[data-collapsed="true"] .my-cases-pane.my-cases-pane-mobile-open {
+    position: fixed;
+    top: 56px;
+    bottom: 0;
+    left: 0;
+    z-index: 51;
+    display: flex;
+    width: min(320px, 88vw) !important;
+    height: auto;
+    max-height: calc(100dvh - 56px);
+    border-right: 1px solid #dfe5ef;
+    box-shadow: 0 16px 36px rgb(24 36 58 / 24%);
+  }
+
+  .my-cases-shell[data-collapsed="true"] .my-cases-pane-mobile-open .my-cases-queue-content {
+    display: flex;
+  }
+
+  .my-cases-shell[data-collapsed="true"] .my-cases-pane-mobile-open .my-cases-collapsed-rail {
+    display: none;
+  }
+
+  .my-cases-mobile-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    order: 3;
+    margin-left: 0;
+  }
+
+  .my-cases-new-case {
+    order: 2;
+  }
+
+  .my-cases-pane-mobile-open .my-cases-pane {
+    min-width: 0;
+  }
+
+  .my-cases-pane-mobile-open [data-testid="button-collapse-my-cases"],
+  .my-cases-pane-mobile-open [data-testid="my-cases-resize-handle"] {
+    display: none;
+  }
+}

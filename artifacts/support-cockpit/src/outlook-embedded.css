@@ -1,0 +1,141 @@
+/*
+ * Outlook embedded workspace layout (iframe at /?outlookWorkspace=1).
+ * Every rule is scoped to html[data-outlook-workspace], set in main.tsx only
+ * when isOutlookWorkspace() is true, so standalone desktop is untouched.
+ * Container queries measure the real pane width; pure CSS reflow, no remounts.
+ *   narrow       < 560px   single readable column
+ *   intermediate 560-959px comfortable 2-3 column groups
+ *   wide         >= 960px  existing full form
+ */
+html[data-outlook-workspace] .td-home { container: td-home / inline-size; }
+html[data-outlook-workspace] .td-case-workspace { container: td-case / inline-size; }
+html[data-outlook-workspace] .td-case-fields .td-case-field-label {
+  color: #334155;
+  font-weight: 700;
+}
+html[data-outlook-workspace] .td-summary-grid { align-items: start; }
+html[data-outlook-workspace] .td-home-toolbar { flex-wrap: wrap; }
+html[data-outlook-workspace] .td-summary-fold > summary {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  list-style: none;
+  cursor: pointer;
+}
+html[data-outlook-workspace] .td-summary-fold > summary::-webkit-details-marker { display: none; }
+html[data-outlook-workspace] .td-summary-fold > summary > :first-child {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0;
+}
+html[data-outlook-workspace] .td-summary-fold > summary:focus-visible {
+  outline: 2px solid #3478f6;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+html[data-outlook-workspace] .td-summary-fold:not([open]) > summary button { display: none; }
+html[data-outlook-workspace] .td-summary-fold[open] > summary { margin-bottom: .75rem; }
+html[data-outlook-workspace] .td-summary-fold[open] > summary > svg { transform: rotate(180deg); }
+html[data-outlook-workspace] .td-home-filters > button p:last-child {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+html[data-outlook-workspace] .td-home [data-testid^="home-"][class*="overflow-x-auto"] {
+  -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+}
+
+@container td-home (max-width: 959px) {
+  html[data-outlook-workspace] .td-home-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html[data-outlook-workspace] .td-home-filters > button { border-bottom: 1px solid #E5E5EA; }
+}
+@container td-home (max-width: 559px) {
+  html[data-outlook-workspace] .td-home > div { padding-left: 12px; padding-right: 12px; }
+  html[data-outlook-workspace] .td-home-greeting { flex-direction: column; align-items: stretch; gap: 12px; }
+  html[data-outlook-workspace] .td-home-greeting > button { justify-content: center; }
+  html[data-outlook-workspace] .td-home-filters { grid-template-columns: minmax(0, 1fr); }
+  html[data-outlook-workspace] .td-home-filters > button { border-right: 0; min-height: 72px; }
+  html[data-outlook-workspace] .td-home-toolbar > button { margin-left: auto; }
+}
+
+@container td-case (max-width: 959px) {
+  html[data-outlook-workspace] .td-overview,
+  html[data-outlook-workspace] .td-case-fields,
+  html[data-outlook-workspace] .td-case-log,
+  html[data-outlook-workspace] [data-testid="attachments-tab"] {
+    --td-copy-size: 13px;
+  }
+  html[data-outlook-workspace] .td-overview .text-sm,
+  html[data-outlook-workspace] .td-overview textarea,
+  html[data-outlook-workspace] .td-case-fields,
+  html[data-outlook-workspace] .td-case-fields .text-sm,
+  html[data-outlook-workspace] .td-case-log .text-sm,
+  html[data-outlook-workspace] [data-testid="attachments-tab"] .text-sm {
+    font-size: var(--td-copy-size);
+    line-height: 1.55;
+  }
+  html[data-outlook-workspace] .td-overview .text-xs,
+  html[data-outlook-workspace] .td-case-fields .text-xs,
+  html[data-outlook-workspace] .td-case-log .text-xs,
+  html[data-outlook-workspace] [data-testid="attachments-tab"] .text-xs {
+    font-size: 11px;
+  }
+  html[data-outlook-workspace] .td-case-tabs {
+    display: grid;
+    grid-template-columns: .85fr 1.35fr 1.1fr;
+    width: 100%;
+    overflow: visible;
+    align-items: stretch;
+  }
+  html[data-outlook-workspace] .td-case-tabs [role="tab"] {
+    min-width: 0;
+    padding: 8px 5px;
+    gap: 4px;
+    font-size: 12px;
+    border-radius: 6px 6px 0 0;
+  }
+  html[data-outlook-workspace] .td-case-tabs [role="tab"] span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: normal;
+  }
+  html[data-outlook-workspace] .td-case-fields { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  html[data-outlook-workspace] .td-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@container td-case (max-width: 959px) {
+  /* Operational grid: Stage, Priority, Category, Assigned, Next action, Target */
+  html[data-outlook-workspace] .td-case-ops { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@container td-case (max-width: 719px) {
+  html[data-outlook-workspace] .td-case-ops { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  html[data-outlook-workspace] .td-case-ops > * { grid-column: auto !important; }
+  html[data-outlook-workspace] .td-case-ops > [data-testid="card-next-action"],
+  html[data-outlook-workspace] .td-case-ops > [data-testid="card-target"] { grid-column: 1 / -1 !important; }
+  html[data-outlook-workspace] .td-summary-grid { grid-template-columns: minmax(0, 1fr) !important; }
+}
+@container td-case (max-width: 559px) {
+  html[data-outlook-workspace] .td-overview,
+  html[data-outlook-workspace] .td-case-fields,
+  html[data-outlook-workspace] .td-case-log,
+  html[data-outlook-workspace] [data-testid="attachments-tab"] {
+    --td-copy-size: 12px;
+  }
+  html[data-outlook-workspace] .td-case-tabs { grid-template-columns: .9fr 1.25fr 1.15fr; }
+  html[data-outlook-workspace] .td-case-tabs [role="tab"] { font-size: 11px; padding-inline: 3px; }
+  html[data-outlook-workspace] .td-case-tabs .td-tab-label-full { display: none; }
+  html[data-outlook-workspace] .td-case-tabs .td-tab-label-compact { display: inline; }
+  html[data-outlook-workspace] .td-case-tabs [role="tab"] > svg { display: none; }
+  html[data-outlook-workspace] .td-case-log { padding: 12px; }
+  html[data-outlook-workspace] .td-case-log [data-testid^="log-entry-"] { gap: 8px; }
+  html[data-outlook-workspace] .td-case-log [data-testid^="log-entry-"] p {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  html[data-outlook-workspace] .td-case-fields,
+  html[data-outlook-workspace] .td-summary-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  html[data-outlook-workspace] .td-case-ops { grid-template-columns: minmax(0, 1fr) !important; }
+  html[data-outlook-workspace] .td-case-ops > * { grid-column: 1 / -1 !important; }
+  html[data-outlook-workspace] .td-case-header h2 { white-space: normal; overflow-wrap: anywhere; }
+  html[data-outlook-workspace] .td-case-actions { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

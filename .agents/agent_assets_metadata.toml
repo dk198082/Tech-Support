@@ -1,0 +1,269 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "zrHQs28yG1MQXBwDlBrs4"
+uri = "file://documents/data-model.md"
+type = "text"
+title = "Data Model — Conceptual & Logical (write-up)"
+logical_id = "4bd4ed14-8f70-4343-96e3-2b34d3b362fb"
+
+[[outputs]]
+id = "v95Y4v7T9EWHiEfan8AL4"
+uri = "file://documents/conceptual-data-model.png"
+type = "image"
+title = "Conceptual data model"
+description = "Updated ownership and relationships for the current TechDesk application."
+logical_id = "8a4f826f-5f84-4a2b-85e9-5bb687053c53"
+content_hash = "sha256:84c72c0979153c7af13a0b04115150e1da64de989d0c5a027c29bf54f33cc6e8"
+size = 294946
+mtime_ms = 1790276697662
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/8a4f826f-5f84-4a2b-85e9-5bb687053c53/fd3cd140-b73a-4618-af53-140a478a6810"
+storage_version_token = "1790276755015351"
+content_type = "image/png"
+
+[[outputs]]
+id = "61ZvfkQK3G-wPiP9cC2Wx"
+uri = "file://documents/logical-data-model.png"
+type = "image"
+title = "Logical data model"
+description = "Updated current tables, keys, optional links, and external data boundaries."
+logical_id = "431ee07c-4e39-49f8-8c19-bf73c086846c"
+content_hash = "sha256:1a82c2cd10769723b6678ba1a551a242168e175542436bfa3a454f089f4307ad"
+size = 312298
+mtime_ms = 1790276702194
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/431ee07c-4e39-49f8-8c19-bf73c086846c/a4bbac34-f8da-4274-a446-4baef3701191"
+storage_version_token = "1790276755717555"
+content_type = "image/png"
+
+[[outputs]]
+id = "X1JQzth0sFo1Ddt7WjrbS"
+uri = "file://documents/alerts-notifications-current-behavior.md"
+type = "text"
+title = "Alerts & Notifications — Current Behavior"
+description = "Reference guide describing the current SLA-only notification bell, supported interactions, persistence, and limitations."
+logical_id = "bb05969b-8569-48ac-9a13-5164932e8c50"
+
+[[outputs]]
+id = "dyPeVk3hMRw9iVcq2tztd"
+uri = "file://docs/email-to-case-automated-suggestions.md"
+type = "text"
+title = "Email-to-Case Automated Suggestions"
+description = "Manager-ready documentation of the automated suggestion workflow, source systems, matching order, field defaults, and agent review controls."
+logical_id = "7755dade-315a-4434-ae8b-2a48fdd81a2d"
+content_hash = "sha256:b79e221f4bf4e3b433fcaa7d1c372c4d74439577b485dc947a47e5b4de31e68f"
+size = 8237
+mtime_ms = 1789578686137
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/7755dade-315a-4434-ae8b-2a48fdd81a2d/5f659f65-521f-4cec-ad38-196310fd1558"
+storage_version_token = "1789578690756928"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "a6xFmvgreTteshXeZYlwK"
+uri = "file://.agents/outputs/TechDesk-Technical-Reference.pdf"
+type = "pdf"
+title = "TechDesk Technical Reference"
+description = "16-page PDF documenting PostgreSQL tables and views used, the API surface and backend function groups, Microsoft integrations, and application formatting conventions."
+logical_id = "0ee0cee7-23cc-4616-9954-ecc7f207d7de"
+content_hash = "sha256:31c3f4072045b434368f57729a2da66eb1278993c14e404c3d1e22422b3cb59d"
+size = 709974
+mtime_ms = 1789703384349
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/0ee0cee7-23cc-4616-9954-ecc7f207d7de/f54b77a9-f523-4dd0-a3b6-a8036e0e8d58"
+storage_version_token = "1789703398609246"
+content_type = "application/pdf"
+
+[[outputs]]
+id = "6nTme5A51Y-ibNqU3dqjp"
+uri = "file://documents/case-form-field-automation-reference.md"
+type = "text"
+title = "Updated Case Form Field Automation Reference"
+description = "Overwritten reference reflecting the retired waiting stages and revised email and loop-in event behavior."
+logical_id = "7110b598-824d-4208-88ff-82a9aceb8738"
+content_hash = "sha256:7526e19278c42fee0f35164c86f8e47d8eaabfc755acf99893852e78becd40ea"
+size = 22131
+mtime_ms = 1790118738539
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/7110b598-824d-4208-88ff-82a9aceb8738/596cae69-4691-4cf5-b40a-110c57ff4d23"
+storage_version_token = "1790118744818546"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "XRqY_W32NtJ62z1iX1gbA"
+uri = "file://attached_assets/image_1793384605879.png"
+type = "image"
+title = "TechDesk Outlook panel preview"
+description = "PNG screenshot of the TechDesk Outlook-oriented live pilot case view, including the case details and quick-update panel."
+logical_id = "01164201-1390-418d-afea-96b2926cb968"
+content_hash = "sha256:668df03857065045ccbd1ff8c369949095dafef17f16ae3a06f9c17c10e799d5"
+size = 382785
+mtime_ms = 1793384606416
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/01164201-1390-418d-afea-96b2926cb968/61216a0e-5a19-4d38-a39a-df1f267a72c9"
+storage_version_token = "1793798898005813"
+content_type = "image/png"
+
+[[outputs]]
+id = "u1W76lRHusnUkCqBRlnqP"
+uri = "file://screenshots/techdesk-outlook-stacked-panel.jpg"
+type = "image"
+title = "TechDesk Outlook stacked panel preview"
+description = "Manager-ready JPG showing a sample Outlook email with the TechDesk case, quick update, and reply assistance stacked in the right pane. Illustrative sample data; no live mailbox connection."
+logical_id = "d7330c33-becb-4232-a46f-9d8a6123a5bd"
+content_hash = "sha256:dd126d3e091eafff4332cd55bfa68536fbbcac14205b84cec06edb985828a46a"
+size = 142282
+mtime_ms = 1793799039723
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/d7330c33-becb-4232-a46f-9d8a6123a5bd/a9a1cc3c-8746-434f-ab32-234e9ea3d8c1"
+storage_version_token = "1793799053261804"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "e9F3wyGLKfQ5UX8aMFp-B"
+uri = "file://screenshots/outlook-home-one-third.jpg"
+type = "image"
+title = "Outlook + TechDesk Home — one-third"
+description = "1920 × 1080 JPG design concept. Sample data; not a live Outlook capture."
+logical_id = "35bc81b9-8cc6-4150-a9b1-fdbb39a308ee"
+content_hash = "sha256:bbaf92d036401f205be3a94ca3ee073a1f746ad31c1064d95b2e1f7cb30d52b0"
+size = 108010
+mtime_ms = 1793978813386
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/35bc81b9-8cc6-4150-a9b1-fdbb39a308ee/89f3cbfe-a149-4ba7-9e36-fb57c12767e3"
+storage_version_token = "1793978875551691"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "cWe0tu7ufGEQh_-5c2TY-"
+uri = "file://screenshots/outlook-home-two-thirds.jpg"
+type = "image"
+title = "Outlook + TechDesk Home — two-thirds"
+description = "1920 × 1080 JPG design concept. Sample data; not a live Outlook capture."
+logical_id = "45a0de2b-6900-4e91-a339-1c538ac078b9"
+content_hash = "sha256:91cce8ac2bbec1bc9830f6138e044d4be87b0c49c72e4dbc1d4f8ee97412ca9c"
+size = 124106
+mtime_ms = 1793978851158
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/45a0de2b-6900-4e91-a339-1c538ac078b9/b256a128-64fc-433c-b5dd-ff5c0d0a2524"
+storage_version_token = "1793978876158887"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "tnXY09kQoOMkGmnhcaaxA"
+uri = "file://screenshots/outlook-case-one-third.jpg"
+type = "image"
+title = "Outlook + Full Case — one-third"
+description = "1920 × 1080 JPG design concept. Sample data; not a live Outlook capture."
+logical_id = "6ab3047a-aabe-43ca-9783-9673d12d3e7d"
+content_hash = "sha256:9dff65ed7daaaaff8c25112decd58e7d3b9ea09d230793de450b7631c9ed947e"
+size = 155804
+mtime_ms = 1793978853050
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/6ab3047a-aabe-43ca-9783-9673d12d3e7d/649d0d7b-54fd-4bf8-80fc-500b52b5e83f"
+storage_version_token = "1793978876741577"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "P4PAn6kbartFg2esNjYJL"
+uri = "file://screenshots/outlook-case-two-thirds.jpg"
+type = "image"
+title = "Outlook + Full Case — two-thirds"
+description = "1920 × 1080 JPG design concept. Sample data; not a live Outlook capture."
+logical_id = "b6925c6d-12f8-4c9b-9ca3-7028eaa44cba"
+content_hash = "sha256:5594f45a16409b9f65fdeeebd5ae5d86882a1378899815203e65ad8dcc33fce9"
+size = 170584
+mtime_ms = 1793978854958
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/b6925c6d-12f8-4c9b-9ca3-7028eaa44cba/a6c70eec-6aae-43ec-8f71-6e5d5b35dec8"
+storage_version_token = "1793978877333658"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "lrose6IC5rwpjTTR5AzLm"
+uri = "file://documents/techdesk-case-intake-manager-guide.html"
+type = "html"
+title = "TechDesk Intake Guide — With Process Flow"
+description = "Updated manager guide with a decision flowchart showing customer matching, agent review, case creation, and error/retry paths. Open in a browser or print to PDF."
+logical_id = "1f0a44b4-6dc4-4447-b13a-6a82c1430f4d"
+content_hash = "sha256:cdf6fc2542ecfcaf31664b99ac260b52acfb180ab9970daa0e63dcfd424bceb8"
+size = 26993
+mtime_ms = 1794872522702
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/1f0a44b4-6dc4-4447-b13a-6a82c1430f4d/d417c95a-67c2-4906-afa2-6e64f386ea66"
+storage_version_token = "1794872537936555"
+content_type = "text/html"
+
+[[outputs]]
+id = "dz7099FSyqogbAjGjXaOH"
+uri = "file://generated-artifacts/intake/email-to-case-process-flow.png"
+type = "image"
+title = "Email-to-Case Flow — Clarified Steps"
+description = "Updated PNG distinguishes starting a new-case review from submitting the reviewed form to save and link the case."
+logical_id = "cace901b-654e-4059-a02e-6676df41ea36"
+content_hash = "sha256:bc66c36c4cf66c6c066e8ee1057007aee9c8109a5d6d484cbfa31f7f688a2bbb"
+size = 478198
+mtime_ms = 1794879682537
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/cace901b-654e-4059-a02e-6676df41ea36/f6511c58-4d76-423e-b54b-c12d4f905eaa"
+storage_version_token = "1794879706341125"
+content_type = "image/png"
+
+[[outputs]]
+id = "Qi0y1zGDji1spu8HRcGpE"
+uri = "file://generated-artifacts/intake/email-to-case-automated-suggestions.docx"
+type = "word_document"
+title = "Email-to-Case Guide — Updated Diagram Included"
+description = "Replacement Word document includes the revised flowchart and a “Two clicks, only one save” explanation."
+logical_id = "5b3904a0-25e7-4df2-a50d-4facf0f32959"
+content_hash = "sha256:44608843550f0f7e6328bcf2ddebc041bcd384bd8a7963756c41d0597858e149"
+size = 477155
+mtime_ms = 1794879683625
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/5b3904a0-25e7-4df2-a50d-4facf0f32959/0764f77a-daf0-411c-b102-24633605d829"
+storage_version_token = "1794879706999697"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "IlfQU_cskdupA8oE9ev01"
+uri = "file://generated-artifacts/TechDesk-Outlook-Send-Check-Pilot-Package.zip"
+type = "unspecified"
+title = "TechDesk Outlook Send-Check — IT Pilot Package"
+description = "Production Block-mode manifest, higher-version task-pane-only rollback manifest, IT deployment and acceptance guide, validation output, automated results, and checksums. Not installed or activated."
+logical_id = "3d82482e-5355-4886-87ab-9a84ce0108f1"
+content_hash = "sha256:f931157b77b4b45f14db991576e61cd1fc1e510f1fa5dc0e2370d3a00dd088a7"
+size = 38741
+mtime_ms = 1794908424628
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/3d82482e-5355-4886-87ab-9a84ce0108f1/1c629793-01ea-4d75-ae4f-a5f2cf087e71"
+storage_version_token = "1794908449347648"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "kiMzkT3LwZE3TMsSpkqQI"
+uri = "file://generated-artifacts/outlook-send-check/TechDesk-Outlook-Send-Check-IT-Guide.docx"
+type = "word_document"
+title = "Outlook Send-Check — Deployment, Risks and Rollback"
+description = "Word guide covering Entra prerequisites, database/linking impact, automated test results, Block-mode failure assessment, pilot checklist, and rollback."
+logical_id = "872de919-49b6-4712-97a1-c2b3cde8bd45"
+content_hash = "sha256:13f3a9914a1c5950794467215b8f78d5f398c53f912a585b08dbe4b9bfda5133"
+size = 22404
+mtime_ms = 1794908424572
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/872de919-49b6-4712-97a1-c2b3cde8bd45/ce722b74-69bd-49f9-9997-fa528b94418e"
+storage_version_token = "1794908449984128"
+content_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+
+[[outputs]]
+id = "_EP1PPgl8lOq5BiX-ZyFw"
+uri = "file://generated-artifacts/outlook-send-check/techdesk-outlook-send.production.xml"
+type = "unspecified"
+title = "Outlook Send-Check Pilot Manifest"
+description = "Production-host XML manifest for the approved limited IT pilot. Block mode can prevent sending if verification fails. Not for organization-wide deployment without explicit approval."
+logical_id = "3ff5743a-d560-4052-a496-59715e65c4bd"
+content_hash = "sha256:ffacafa30678de5c369e9e3dfaec30c094d9ccb06c2e876e28a87aa9cf17a568"
+size = 8661
+mtime_ms = 1794907946808
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/3ff5743a-d560-4052-a496-59715e65c4bd/12fe8b38-f57e-4d3d-b2f0-51e4ed5d335f"
+storage_version_token = "1794910709937942"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "0yy91BynN1qoS6R9mPOuU"
+uri = "file://generated-artifacts/outlook-send-check/techdesk-outlook-taskpane.rollback.xml"
+type = "unspecified"
+title = "TechDesk task-pane-only reinstall manifest — 1.0.0.5"
+description = "Use after removal of the send-check deployment has taken effect. Retains the existing add-in ID and does not activate a background send handler."
+logical_id = "8ee32331-90a9-46ae-9810-dda0fdd45896"
+content_hash = "sha256:6b21cc6b3161ccdd194eb6595077de47805742eea635a7c0811a815957d8f660"
+size = 7557
+mtime_ms = 1795071855391
+storage_uri = "gcs://replit-rams-assets-kirk/rams/assets/repl:f7fd4ecb-5eb5-40c4-af8d-3f32c1afcece/8ee32331-90a9-46ae-9810-dda0fdd45896/f6e5d688-4ff6-4ee0-a98d-572ac2f8e467"
+storage_version_token = "1795073825595990"
+content_type = "application/octet-stream"

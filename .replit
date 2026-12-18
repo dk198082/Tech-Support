@@ -1,0 +1,86 @@
+modules = ["nodejs-24", "python-base-3.13", "postgresql-16"]
+
+[deployment]
+router = "application"
+deploymentTarget = "autoscale"
+
+[deployment.postBuild]
+args = ["pnpm", "store", "prune"]
+env = { "CI" = "true" }
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "api-server-tests"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "cockpit-tests"
+
+[[workflows.workflow]]
+name = "api-server-tests"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "pnpm --filter @workspace/api-server run test"
+
+[workflows.workflow.metadata]
+isValidation = true
+
+[[workflows.workflow]]
+name = "cockpit-tests"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "pnpm --filter @workspace/support-cockpit run test"
+
+[workflows.workflow.metadata]
+outputType = "console"
+
+[agent]
+stack = "PNPM_WORKSPACE"
+expertMode = true
+
+[postMerge]
+path = "scripts/post-merge.sh"
+timeoutMs = 20000
+
+[[ports]]
+localPort = 8080
+externalPort = 8080
+
+[[ports]]
+localPort = 8081
+externalPort = 8081
+
+[[ports]]
+localPort = 8082
+externalPort = 3000
+
+[[ports]]
+localPort = 20640
+externalPort = 80
+
+[nix]
+channel = "stable-25_05"
+
+[userenv]
+
+[userenv.development]
+ENTRA_APPROVED_MIGRATIONS = "[{\"tenantId\":\"9b2f8eb8-7925-4337-91c7-19c1010714c0\",\"objectId\":\"c5c78784-2c9f-42a9-898a-35c1c45893b1\",\"email\":\"spathak@tiniusolsen.com\"},{\"tenantId\":\"9b2f8eb8-7925-4337-91c7-19c1010714c0\",\"objectId\":\"d222b52b-2125-441a-bf38-45b9819614f2\",\"email\":\"Michael.Millane@tiniusolsen.com\"},{\"tenantId\":\"9b2f8eb8-7925-4337-91c7-19c1010714c0\",\"objectId\":\"20346fda-e905-4bd6-ab80-35031fb4a979\",\"email\":\"BTait@tiniusolsen.com\"},{\"tenantId\":\"9b2f8eb8-7925-4337-91c7-19c1010714c0\",\"objectId\":\"0a7a952e-1baf-42e5-974e-dceff34fbe2a\",\"email\":\"bbushey@tiniusolsen.com\"}]"
+
+[userenv.production]
+PUBLIC_APP_ORIGIN = "https://agent-command-center-michaelmillane.replit.app"
+ENTRA_APPROVED_MIGRATIONS = "[{\"tenantId\":\"9b2f8eb8-7925-4337-91c7-19c1010714c0\",\"objectId\":\"c5c78784-2c9f-42a9-898a-35c1c45893b1\",\"email\":\"spathak@tiniusolsen.com\"},{\"tenantId\":\"9b2f8eb8-7925-4337-91c7-19c1010714c0\",\"objectId\":\"d222b52b-2125-441a-bf38-45b9819614f2\",\"email\":\"Michael.Millane@tiniusolsen.com\"},{\"tenantId\":\"9b2f8eb8-7925-4337-91c7-19c1010714c0\",\"objectId\":\"20346fda-e905-4bd6-ab80-35031fb4a979\",\"email\":\"BTait@tiniusolsen.com\"},{\"tenantId\":\"9b2f8eb8-7925-4337-91c7-19c1010714c0\",\"objectId\":\"0a7a952e-1baf-42e5-974e-dceff34fbe2a\",\"email\":\"bbushey@tiniusolsen.com\"}]"
+
+[objectStorage]
+defaultBucketID = "replit-objstore-762b180b-2120-46a6-b090-17662d5a3f9d"

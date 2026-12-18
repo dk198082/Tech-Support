@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>TechDesk Technical Reference</title>
+  <style>
+    @page { size: A4; margin: 17mm 14mm 17mm; }
+    :root {
+      --ink: #17213f;
+      --navy: #1e2761;
+      --blue: #3167c6;
+      --pale: #eef4ff;
+      --line: #c9d6ee;
+      --muted: #526079;
+      --green: #1d7656;
+    }
+    * { box-sizing: border-box; }
+    html { font-family: Inter, "Segoe UI", Arial, sans-serif; color: var(--ink); }
+    body { margin: 0; font-size: 9.2pt; line-height: 1.42; }
+    .cover {
+      min-height: 255mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      page-break-after: always;
+      background: linear-gradient(145deg, #f8faff 0%, #e8f0ff 70%, #dfeaff 100%);
+      margin: -17mm -14mm;
+      padding: 30mm 25mm;
+    }
+    .eyebrow {
+      color: var(--blue);
+      font-weight: 750;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+      font-size: 10pt;
+    }
+    .cover h1 {
+      font-size: 35pt;
+      line-height: 1.05;
+      color: var(--navy);
+      margin: 8mm 0 5mm;
+      max-width: 150mm;
+      page-break-before: auto;
+      border-bottom: 0;
+      padding: 0;
+    }
+    .subtitle { color: var(--muted); font-size: 15pt; max-width: 145mm; }
+    .meta {
+      margin-top: 26mm;
+      border-left: 3px solid var(--blue);
+      padding-left: 5mm;
+      color: var(--muted);
+    }
+    .scope {
+      page-break-after: always;
+      padding-top: 8mm;
+    }
+    .scope-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 5mm;
+      margin: 7mm 0;
+    }
+    .scope-card {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--pale);
+      padding: 5mm;
+      min-height: 32mm;
+    }
+    .scope-card strong { display: block; color: var(--navy); font-size: 11pt; margin-bottom: 2mm; }
+    .note {
+      border-left: 3px solid var(--green);
+      background: #edf9f4;
+      padding: 4mm 5mm;
+      margin: 6mm 0;
+    }
+    h1 {
+      color: var(--navy);
+      font-size: 22pt;
+      line-height: 1.15;
+      margin: 0 0 7mm;
+      padding-top: 3mm;
+      page-break-before: always;
+      border-bottom: 2px solid var(--blue);
+      padding-bottom: 3mm;
+    }
+    h2 {
+      color: var(--navy);
+      font-size: 15pt;
+      line-height: 1.2;
+      margin: 8mm 0 3mm;
+      break-after: avoid;
+    }
+    h3 {
+      color: #294f94;
+      font-size: 11.5pt;
+      line-height: 1.25;
+      margin: 5mm 0 2mm;
+      break-after: avoid;
+    }
+    h4 {
+      color: var(--ink);
+      font-size: 10pt;
+      margin: 4mm 0 1.5mm;
+      break-after: avoid;
+    }
+    p { margin: 0 0 3mm; orphans: 3; widows: 3; }
+    ul { margin: 1.5mm 0 4mm; padding-left: 5mm; }
+    li { margin: 1.2mm 0; }
+    code {
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 8pt;
+      background: #edf1f8;
+      border-radius: 3px;
+      padding: .2mm .7mm;
+      overflow-wrap: anywhere;
+    }
+    .table-wrap { margin: 3mm 0 6mm; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 7.35pt;
+      line-height: 1.32;
+    }
+    th {
+      color: white;
+      background: var(--navy);
+      text-align: left;
+      padding: 2.2mm;
+      vertical-align: top;
+    }
+    td {
+      border: 1px solid var(--line);
+      padding: 2mm;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+    tr:nth-child(even) td { background: #f7f9fd; }
+    tr { break-inside: avoid; }
+    footer {
+      position: fixed;
+      bottom: -11mm;
+      left: 0;
+      right: 0;
+      border-top: 1px solid var(--line);
+      padding-top: 2mm;
+      color: #66738a;
+      font-size: 7pt;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <footer>TechDesk Technical Reference · Source-derived snapshot · 18 September 2026</footer>
+  <section class="cover">
+    <div class="eyebrow">Technical architecture reference</div>
+    <h1>TechDesk Data Model, API &amp; Microsoft Integration Guide</h1>
+    <div class="subtitle">A source-derived inventory of PostgreSQL relations, API endpoints and implementation functions, Microsoft services, and application formatting conventions.</div>
+    <div class="meta">
+      <strong>Prepared:</strong> 18 September 2026<br>
+      <strong>Application:</strong> Tech Support Agent Cockpit / TechDesk<br>
+      <strong>Basis:</strong> Current workspace source, schemas, routes, provider implementations, and architecture documentation
+    </div>
+  </section>
+
+  <section class="scope">
+    <h2>Document scope</h2>
+    <p>This document records the implemented application surface as found in the current repository. It is intended for developers, support administrators, security reviewers, and integration owners.</p>
+    <div class="scope-grid">
+      <div class="scope-card"><strong>PostgreSQL</strong>App/shared tables, native Dynamics relations, TechDesk-owned CRM tables, runtime queues, keys, indexes, and logical relationships.</div>
+      <div class="scope-card"><strong>Application API</strong>Public and authenticated Express routes, inputs, outputs, status behavior, dependencies, and core backend function groups.</div>
+      <div class="scope-card"><strong>Microsoft platform</strong>Entra ID, Microsoft Graph, Outlook/Exchange Online, Teams, SharePoint, Dynamics 365, token models, permissions, and data flows.</div>
+      <div class="scope-card"><strong>Formatting</strong>Identifiers, timestamps, states, priorities, SLA targets, email sanitization, attachment safety, responsive presentation, and theme conventions.</div>
+    </div>
+    <div class="note"><strong>Views:</strong> The audit found no PostgreSQL views or materialized views referenced by application runtime code. All active relations listed below are tables. Native Dynamics tables queried with <code>SELECT *</code> are documented using the fields the application actually consumes.</div>
+    <h2>Reading notes</h2>
+    <ul>
+      <li><strong>Explicit</strong> facts are directly supported by current source.</li>
+      <li><strong>Inferred</strong> facts are marked where behavior is architectural or distributed rather than proven by one implementation point.</li>
+      <li>Source references are workspace-relative and identify the implementation evidence used during the audit.</li>
+      <li>Secrets, credentials, connection strings, and live customer data are intentionally excluded.</li>
+    </ul>
+  </section>
+
+  <h1>1. PostgreSQL Data Model</h1>
+<h2>Scope / status</h2>
+<p>Inspected all SQL-bearing code under <code>artifacts/api-server/src</code> plus <code>lib/db/src/schema</code>. No <code>CREATE VIEW</code>, view name, or application query against a view was found. All listed relations are tables. “Active” means referenced by non-test runtime code; test-only SQL is called out as compatibility evidence. CRM native schemas are queried with <code>SELECT *</code>, so exact full column catalogs/types/constraints are not defined in source; only typed fields and documented relationships can be asserted.</p>
+<h2>App/shared database (default <code>@workspace/db</code> PostgreSQL)</h2>
+<div class='table-wrap'><table><thead><tr>
+<th>Relation</th>
+<th>Definition (source)</th>
+<th>Runtime use / relationship</th>
+</tr></thead><tbody>
+<tr>
+<td><code>public.users</code></td>
+<td><code>id varchar PK DEFAULT gen_random_uuid()</code>, <code>email varchar UNIQUE NULL</code>, <code>first_name varchar NULL</code>, <code>last_name varchar NULL</code>, <code>profile_image_url varchar NULL</code>, <code>created_at timestamptz NOT NULL DEFAULT now()</code>, <code>updated_at timestamptz NOT NULL DEFAULT now()</code>; <code>lib/db/src/schema/auth.ts:16-30</code>.</td>
+<td>Replit auth user persistence; read/write via auth library and <code>artifacts/api-server/src/lib/auth.ts</code>, routes/middleware.</td>
+</tr>
+<tr>
+<td><code>public.sessions</code></td>
+<td><code>sid varchar PK</code>, <code>sess jsonb NOT NULL</code>, <code>expire timestamp NOT NULL</code>; index <code>IDX_session_expire(expire)</code>; <code>lib/db/src/schema/auth.ts:5-13</code>.</td>
+<td>Express/Replit session store (active infrastructure).</td>
+</tr>
+<tr>
+<td><code>public.entra_identities</code></td>
+<td><code>tenant_id varchar NOT NULL</code>, <code>object_id varchar NOT NULL</code>, <code>user_id varchar NOT NULL UNIQUE</code>, <code>created_at/updated_at timestamptz NOT NULL DEFAULT now()</code>; composite PK <code>(tenant_id,object_id)</code>, index <code>entra_identities_user_id_idx(user_id)</code>; <code>lib/db/src/schema/entra.ts:7-19</code>, startup bootstrap <code>artifacts/api-server/src/lib/entra-identity-store.ts:7-21</code>.</td>
+<td>Entra principal→app user binding; reads/writes in Entra auth and migration modules (<code>routes/entra-auth.ts</code>, <code>scripts/migrate-entra-identities.ts</code>, <code>lib/auth.ts</code>).</td>
+</tr>
+<tr>
+<td><code>public.microsoft_tokens</code></td>
+<td><code>agent_id varchar PK</code>, encrypted access/refresh <code>text NOT NULL</code>, <code>expires_at timestamptz NOT NULL</code>, nullable <code>email/display_name</code>, timestamps timestamptz NOT NULL defaults; <code>lib/db/src/schema/microsoft.ts:8-22</code>; equivalent runtime DDL <code>artifacts/api-server/src/lib/microsoft-auth.ts:28-40</code>.</td>
+<td>Per-agent delegated Microsoft OAuth token storage; insert/upsert/select/delete in <code>lib/microsoft-auth.ts:228-267</code>, routes/microsoft-auth.ts.</td>
+</tr>
+<tr>
+<td><code>public.quick_steps</code></td>
+<td>Runtime-created: <code>id varchar PK</code>, <code>owner_user_id varchar NOT NULL</code>, <code>name varchar(100) NOT NULL</code>, <code>shortcut varchar(64) NULL</code>, <code>enabled boolean NOT NULL DEFAULT true</code>, <code>position integer NOT NULL</code>, <code>action jsonb NOT NULL</code>, timestamptz created/updated defaults; index <code>(owner_user_id,position,id)</code>, partial unique <code>(owner_user_id,shortcut) WHERE shortcut IS NOT NULL</code>; <code>lib/quick-steps-store.ts:115-123</code>.</td>
+<td>Agent-owned quick steps; CRUD/reset in <code>lib/quick-steps-store.ts</code>, routes/quick-steps.ts.</td>
+</tr>
+<tr>
+<td><code>public.quick_step_preferences</code></td>
+<td><code>owner_user_id varchar PK</code>, <code>initialized_at timestamptz NOT NULL DEFAULT now()</code>; <code>lib/quick-steps-store.ts:123</code>.</td>
+<td>Per-agent initialization marker; read/write same store.</td>
+</tr>
+</tbody></table></div>
+<h2>Dynamics/CRM database (<code>crm</code> schema, enabled only when <code>D365CRM_DATABASE_URL</code> exists)</h2>
+<p>Connection/schema and documented native relations: <code>artifacts/api-server/src/lib/d365crm-db.ts:1-14,23-57</code>. These are confirmed active runtime references, not merely compatibility names.</p>
+<div class='table-wrap'><table><thead><tr>
+<th>Relation</th>
+<th>Source-defined shape / keys</th>
+<th>Runtime modules and purpose</th>
+</tr></thead><tbody>
+<tr>
+<td><code>crm.account</code></td>
+<td>Native Dynamics table; source-typed <code>accountid</code> (PK per docs), <code>name</code>, nullable <code>telephone1</code>, <code>emailaddress1</code>, <code>address1_city</code>, <code>address1_country</code>, nullable <code>statecode</code>; <code>d365crm-db.ts:29-38</code>.</td>
+<td>Read/search/list/get by <code>lib/d365crm-db.ts:184-220</code>, bulk CRM load <code>:188</code>; email matching/intake <code>lib/email-case-intake.ts:168,428,452,472</code>; CRM routes/store. Parent of <code>contact</code>, <code>customerasset</code>, and app-owned rows by account id.</td>
+</tr>
+<tr>
+<td><code>crm.contact</code></td>
+<td>Native; <code>contactid</code>, nullable name/email/phone fields, <code>parentcustomerid</code> FK→<code>crm.account.accountid</code>; <code>d365crm-db.ts:40-49</code>.</td>
+<td>Read by account and intake (<code>d365crm-db.ts:230-245</code>; <code>email-case-intake.ts:185,322,340</code>), bulk load <code>d365crm-db.ts:189</code>; no application writes.</td>
+</tr>
+<tr>
+<td><code>crm.customerasset</code></td>
+<td>Native; <code>customerassetid</code>, <code>accountid</code> FK→account, nullable <code>cf_serialnumber</code>, nullable <code>statecode</code>; <code>d365crm-db.ts:51-57</code>.</td>
+<td>Account asset reads <code>d365crm-db.ts:329-347</code>, bulk load <code>:191</code>, email intake <code>:359</code>; no writes.</td>
+</tr>
+<tr>
+<td><code>crm.systemuser</code></td>
+<td>Native Dynamics directory; selected <code>systemuserid</code>, <code>fullname</code>, <code>firstname</code>, <code>lastname</code>, <code>jobtitle</code>, <code>internalemailaddress</code>, <code>domainname</code>, <code>isdisabled</code>, <code>isintegrationuser</code>, <code>islicensed</code>; <code>d365crm-db.ts:255-320</code>; email intake also selects <code>fullname</code> (<code>email-case-intake.ts:194</code>).</td>
+<td>Directory/assignee lookup in <code>d365crm-db.ts</code>, <code>routes/directory.ts</code>; read-only.</td>
+</tr>
+<tr>
+<td><code>crm.cf_servicelocation</code></td>
+<td>Native/custom; no column definition in source. Query filters <code>is_deleted IS NOT TRUE</code>; bulk CRM data load <code>d365crm-db.ts:193</code>.</td>
+<td>Read-only compatibility/optional CRM dataset (<code>fetchOptional</code>); active only when present.</td>
+</tr>
+</tbody></table></div>
+<h3>App-owned CRM tables (runtime-created by <code>crm-techdesk-migrate.ts</code>)</h3>
+<p>Migration explicitly says these coexist beside Dynamics tables and intentionally adds no FKs (<code>artifacts/api-server/src/lib/crm-techdesk-migrate.ts:1-15</code>).</p>
+<div class='table-wrap'><table><thead><tr>
+<th>Relation</th>
+<th>Columns/types/nullability/defaults; keys/indexes</th>
+<th>Read/write modules</th>
+</tr></thead><tbody>
+<tr>
+<td><code>crm.techdesk_contact</code></td>
+<td>`id text PK DEFAULT &#x27;td-contact-&#x27;</td>
+<td></td>
+<td>gen_random_uuid()<code>, </code>account_id text NOT NULL<code>, </code>name text NOT NULL<code>, </code>phone text NOT NULL DEFAULT &#x27;N/A&#x27;<code>, </code>email text NULL<code>, </code>created_at timestamptz NOT NULL DEFAULT now()<code>; index </code>techdesk_contact_account_id_idx<code>; migration </code>:22-32`.</td>
+<td>Compatibility/local fallback contacts; insert/read in <code>d365crm-db.ts:91-105,190</code>, case routes/tests (<code>routes/cases.ts</code>, SQL expectations in cases.test). Relationship logical <code>account_id→crm.account.accountid</code>, no FK.</td>
+</tr>
+<tr>
+<td><code>crm.techdesk_asset</code></td>
+<td><code>id text PK DEFAULT</code>, <code>account_id text NOT NULL</code>, <code>name text NOT NULL</code>, <code>serial_number text NOT NULL</code>, <code>created_at timestamptz NOT NULL DEFAULT now()</code>; account index; migration <code>:34-43</code>.</td>
+<td>Insert/read <code>d365crm-db.ts:124-138,192</code>; cases routes. Logical account relationship, no FK.</td>
+</tr>
+<tr>
+<td><code>crm.techdesk_case</code></td>
+<td><code>id text PK</code>, <code>title/account_id text NOT NULL</code>, <code>contact_id</code> text (created NOT NULL but migration drops NOT NULL for fallback), nullable <code>asset_id</code>, priority/status/description/category/owner/assigned_to required with defaults, SLA integer default 0, created/modified text required, nullable AI/latest/resolution/source fields; <code>source_email_key UNIQUE</code>; partial unique index on source key; migration <code>:45-70,154-182</code>.</td>
+<td>Core case reads/writes: <code>lib/crm-d365db-cases.ts</code>, <code>routes/cases.ts</code>, <code>email-case-intake.ts</code>, <code>ai-backfill.ts</code>, resolution/email/Teams modules. Logical links <code>account_id→account</code>, <code>contact_id→techdesk_contact or CRM contact</code>, <code>asset_id→techdesk_asset</code>; no FKs.</td>
+</tr>
+<tr>
+<td><code>crm.techdesk_case_log</code></td>
+<td><code>id text PK</code>, <code>case_id/type/actor/timestamp text NOT NULL</code>, description required default &#x27;&#x27;; index <code>case_id</code>; migration <code>:72-82</code>.</td>
+<td>Case activity writes/reads <code>crm-d365db-cases.ts</code>, <code>email-case-intake.ts:293</code>, routes/cases; logical case link only.</td>
+</tr>
+<tr>
+<td><code>crm.techdesk_case_email_attachments</code></td>
+<td><code>id text PK DEFAULT gen_random_uuid()</code>, case/message/mailbox/attached fields required (attached_by default <code>&#x27;&#x27;</code>), <code>message_snapshot jsonb NULL</code>, unique <code>(case_id,graph_message_id)</code>, case index; migration <code>:84-96</code>.</td>
+<td>Email attachment association CRUD <code>lib/email-attach-store.ts</code>; joined/checked by <code>case-email-attachment-store.ts:295-301</code>; email routes/intake.</td>
+</tr>
+<tr>
+<td><code>crm.techdesk_case_email_attachment_files</code></td>
+<td><code>id text PK DEFAULT gen_random_uuid()</code>, case/message/attachment/name required, nullable unique <code>object_path</code>, nullable <code>size_bytes</code>, content type default, status default <code>recoverable</code> with check (`available</td>
+<td>recoverable</td>
+<td>unavailable<code>), recovery counters/defaults, nullable error/archive, updated timestamptz default; unique </code>(case_id,graph_message_id,attachment_id)<code>, index </code>(case_id,graph_message_id)<code>; migration </code>:98-117`.</td>
+<td>File attachment CRUD/recovery in <code>lib/case-email-attachment-store.ts</code>; association reads above.</td>
+</tr>
+<tr>
+<td><code>crm.techdesk_case_file_attachments</code></td>
+<td><code>id text PK DEFAULT</code>, case/object/name/size/upload fields required, unique object path, content type default, uploaded_by default, status default pending; index <code>(case_id,uploaded_at DESC)</code>; migration <code>:119-132</code>.</td>
+<td>Upload/list/update in <code>lib/case-file-attachment-store.ts</code>; case attachment routes.</td>
+</tr>
+<tr>
+<td><code>crm.techdesk_case_teams_thread</code></td>
+<td><code>id/case_id/chat_id/label/created_at/updated_at text NOT NULL</code>, <code>is_legacy boolean NOT NULL DEFAULT false</code>, PK <code>(case_id,id)</code>, unique <code>chat_id</code>, index <code>(case_id,updated_at DESC)</code>; migration <code>:134-147</code>; independently ensured in <code>lib/teams-thread-store.ts:45-63</code>.</td>
+<td>Teams thread persistence in <code>lib/teams-thread-store.ts</code>, routes/teams.ts; logical case link, no FK.</td>
+</tr>
+</tbody></table></div>
+<h2>Runtime-created CRM queues</h2>
+<div class='table-wrap'><table><thead><tr>
+<th>Relation</th>
+<th>Definition</th>
+<th>Use</th>
+</tr></thead><tbody>
+<tr>
+<td><code>crm.email_triage_queue</code></td>
+<td><code>id serial PK</code>, graph id unique/not-null, sender/subject/timestamps/body fields required with empty defaults, attachment/read booleans default false, status required default pending with check pending/accepted/rejected, nullable case_id, created text default formatted UTC; <code>email-triage-store.ts:76-100</code>.</td>
+<td>Shared support mailbox triage; CRUD/status transitions in <code>email-triage-store.ts</code>, routes/email-triage.ts/email.ts.</td>
+</tr>
+<tr>
+<td><code>crm.personal_email_triage_queue</code></td>
+<td><code>id serial PK</code>, owner/mailbox/message required, sender/body fields defaults, attachment/read booleans, status check pending/processing/accepted/rejected, nullable case_id, created text default, unique <code>(owner_agent_id,graph_message_id)</code>, index <code>(owner_agent_id,status,id DESC)</code>; <code>personal-email-triage-store.ts:63-101</code>.</td>
+<td>Per-agent mailbox queue; CRUD/status/claim in <code>personal-email-triage-store.ts</code>, routes/email-triage.ts/email.ts; ownership relation is logical agent id only.</td>
+</tr>
+<tr>
+<td><code>crm.personal_folder_intake_config</code></td>
+<td>No CREATE definition in source. Referenced by retirement code as table existence probe, select/update; expected columns <code>agent_id, subscription_id, updated_at</code>; <code>personal-folder-intake-retirement.ts:6,21-49</code>.</td>
+<td>Compatibility/legacy personal-folder subscription cleanup. Active reference when legacy table exists; schema cannot be confirmed from source.</td>
+</tr>
+</tbody></table></div>
+<h2>Compatibility/legacy caveats</h2>
+<ul>
+<li><code>crm.personal_folder_intake_config</code> is explicitly a retirement/compatibility path, not a newly provisioned table.</li>
+<li><code>is_legacy</code> on Teams threads preserves legacy chats (<code>crm.techdesk_case_teams_thread</code> definition above).</li>
+<li>Tests contain SQL mocks for the same active CRM relations (<code>routes/cases.test.ts:149-310,810-919</code>, <code>crm-d365db-pagination.test.ts:80-117</code>, <code>personal-email-triage-store.test.ts:61-64</code>); they are not additional production relations.</li>
+<li><code>listD365CrmTables()</code> queries PostgreSQL catalog <code>pg_tables</code> only for diagnostics (<code>d365crm-db.ts:163-175</code>), not application business data. No view references were found across the inspected artifacts.</li>
+</ul>
+<h1>2. Application API Reference</h1>
+<h2>Mounting/auth</h2>
+<ul>
+<li>App mounts the router at <code>/api</code> (<code>artifacts/api-server/src/app.ts:46-52</code>), so every path below is <code>/api/...</code>.</li>
+<li><code>health</code>, legacy <code>auth</code>, Entra auth, and Microsoft OAuth/webhook routers are mounted before <code>requireAuth</code>; all remaining routers are protected (<code>artifacts/api-server/src/routes/index.ts:25-51</code>). <code>requireAuth</code> returns <code>401 {error:&quot;Unauthorized&quot;}</code> (<code>artifacts/api-server/src/middlewares/requireAuth.ts:8-13</code>). Session middleware is Entra-only and refreshes expired tokens (<code>artifacts/api-server/src/middlewares/authMiddleware.ts:57-95</code>).</li>
+<li>Error convention: validation usually 400, missing resources 404, dependency failure 503, and successful JSON is 200 unless noted.</li>
+</ul>
+<h2>Public/auth surface</h2>
+<div class='table-wrap'><table><thead><tr>
+<th>Method/path</th>
+<th>Purpose/request</th>
+<th>Response/dependencies</th>
+</tr></thead><tbody>
+<tr>
+<td>GET <code>/api/healthz</code></td>
+<td>Liveness; none</td>
+<td>200 health payload; no dependency (<code>routes/health.ts:4-8</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/auth/user</code></td>
+<td>Current session</td>
+<td>200 `{user: AuthUser</td>
+<td>null}<code>; session store (</code>routes/auth.ts:57-63`).</td>
+</tr>
+<tr>
+<td>GET <code>/api/login</code>, <code>/api/callback</code></td>
+<td>Disabled legacy Replit auth</td>
+<td>410 text; none (<code>routes/auth.ts:65-71</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/logout</code></td>
+<td>Clear session; optional <code>returnTo</code></td>
+<td>302 Entra end-session URL or local return; OIDC/session store (<code>routes/auth.ts:73-101</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/mobile-auth/token-exchange</code></td>
+<td>Disabled legacy mobile auth</td>
+<td>410 <code>{error}</code> (<code>routes/auth.ts:103-108</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/mobile-auth/logout</code></td>
+<td>Delete current session</td>
+<td>200 <code>{success:true}</code>; session store (<code>routes/auth.ts:110-116</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/auth/entra/config</code></td>
+<td>Expose Entra client/config</td>
+<td>200 config; environment/OIDC (<code>routes/entra-auth.ts:225-230</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/auth/entra/login</code></td>
+<td>Start Entra OIDC; optional return path</td>
+<td>302 authorization URL; OIDC/state cookie (<code>routes/entra-auth.ts:232-270</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/auth/entra/callback</code></td>
+<td>OIDC callback; <code>code,state</code></td>
+<td>302 app/error page; OIDC/session store (<code>routes/entra-auth.ts:272+</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/auth/microsoft/begin</code></td>
+<td>Start delegated Microsoft consent</td>
+<td>302 OAuth URL; Microsoft OAuth/session (<code>routes/microsoft-auth.ts:76-100</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/auth/microsoft/callback</code></td>
+<td>OAuth callback</td>
+<td>HTML/redirect; Microsoft Graph token store (<code>routes/microsoft-auth.ts:102-138</code>).</td>
+</tr>
+<tr>
+<td>DELETE <code>/api/auth/microsoft</code></td>
+<td>Disconnect delegated Microsoft account</td>
+<td>200 status payload; token/session store (<code>routes/microsoft-auth.ts:140-164</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/auth/microsoft/config</code></td>
+<td>OAuth capability/config</td>
+<td>200 config; environment (<code>routes/microsoft-auth.ts:166-173</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/auth/microsoft/status</code></td>
+<td>Connection status</td>
+<td>200 status; Microsoft token store (<code>routes/microsoft-auth.ts:175-200</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/teams/webhook</code></td>
+<td>Graph change notification; validation token/notifications</td>
+<td>200 validation/ack; Microsoft Graph webhook, Teams store (<code>routes/microsoft-auth.ts:202+</code>).</td>
+</tr>
+</tbody></table></div>
+<h2>CRM, configuration, connectivity (authenticated)</h2>
+<div class='table-wrap'><table><thead><tr>
+<th>Method/path</th>
+<th>Purpose, input</th>
+<th>Response/dependency</th>
+</tr></thead><tbody>
+<tr>
+<td>GET <code>/api/config</code></td>
+<td>Runtime frontend config</td>
+<td>200 config; env (<code>routes/config.ts:8-14</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/crm/accounts</code></td>
+<td>List accounts; none</td>
+<td>200 account array; D365 PostgreSQL shadow provider; 503 while unavailable (<code>routes/crm.ts:56-64</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/crm/contacts</code></td>
+<td>List contacts</td>
+<td>200 array; same (<code>routes/crm.ts:66-74</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/crm/contacts</code></td>
+<td>Create; <code>CreateTechDeskContactBody</code></td>
+<td>201 contact; 400/409/503; D365 DB/provider (<code>routes/crm.ts:76-95</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/crm/assets</code></td>
+<td>List assets</td>
+<td>200 array; D365 provider (<code>routes/crm.ts:98-106</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/crm/assets</code></td>
+<td>Create; <code>CreateTechDeskAssetBody</code></td>
+<td>201 asset; 400/409/503; D365 provider (<code>routes/crm.ts:108-127</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/crm/servicelocations</code></td>
+<td>List service locations</td>
+<td>200 array; D365 provider (<code>routes/crm.ts:130-138</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/crm/source</code></td>
+<td>Provider/health/count metadata</td>
+<td>200 source info; 503; CRM store (<code>routes/crm.ts:140-146</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/crm/refresh</code></td>
+<td>Force cache refresh; none</td>
+<td>200 source info; 409 unsupported/503; CRM provider/D365 DB (<code>routes/crm.ts:148-166</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/graph/status</code></td>
+<td>Email/Teams/SharePoint connectivity</td>
+<td>200 <code>{email,teams,sharepoint:{status,error}}</code>; Graph token health (30s cache), providers (<code>routes/graph.ts:19-57</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/d365crm/status</code></td>
+<td>DB health</td>
+<td>200 <code>{status:&quot;connected&quot;,connected,serverVersion}</code> or 503 missing/error; Azure PostgreSQL (<code>routes/d365crm.ts:12-37</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/d365crm/tables</code></td>
+<td>List D365 DB tables</td>
+<td>200 <code>{tables}</code>; 503 missing credentials/500 DB; PostgreSQL (<code>routes/d365crm.ts:39-51</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/directory/users</code></td>
+<td>Directory colleagues; query filters supported by route</td>
+<td>200 directory-user array; Entra directory/Graph (<code>routes/directory.ts:5-20</code>).</td>
+</tr>
+</tbody></table></div>
+<h2>Cases/resolution/attachments</h2>
+<div class='table-wrap'><table><thead><tr>
+<th>Method/path</th>
+<th>Input/purpose</th>
+<th>Response/dependency</th>
+</tr></thead><tbody>
+<tr>
+<td>GET <code>/api/cases</code></td>
+<td>List cases</td>
+<td>200 case array/503; case store/CRM DB (<code>routes/cases.ts:57-65</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/stats</code></td>
+<td>Queue counts, SLA breaches, assignee counts, MTTR</td>
+<td>200 stats object/500; case store (<code>routes/cases.ts:72-108</code>, <code>:285-288</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/cases</code></td>
+<td><code>CreateCaseBody</code> (account/contact/asset, title, description, priority/category, optional new contact/asset, AI summary)</td>
+<td>201 case projection; 400/503; atomic case store + CRM provider refresh (<code>routes/cases.ts:295-339</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/cases/draft-summary</code></td>
+<td>title + notes</td>
+<td>200 <code>{summary}</code>; 400/503; AI summarizer (<code>routes/cases.ts:343-362</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/cases/suggest</code></td>
+<td><code>q</code> (&gt;=3), optional <code>category</code></td>
+<td>200 similar-case array (empty for short q), 503; case store + Teams summaries (<code>routes/cases.ts:370-383</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/cases/:caseId</code></td>
+<td>case ID</td>
+<td>200 case; 404/503; case store (<code>routes/cases.ts:390-401</code>).</td>
+</tr>
+<tr>
+<td>PATCH <code>/api/cases/:caseId</code></td>
+<td><code>UpdateCaseBody</code> fields</td>
+<td>200 updated case; 400/404/503; case store, audit log (<code>routes/cases.ts:408-430</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/cases/:caseId/resolve</code></td>
+<td>resolution payload</td>
+<td>200 updated/resolution; 400/404/503; case store/CRM (<code>routes/cases.ts:455+</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/cases/:caseId/log</code></td>
+<td>case ID</td>
+<td>200 log array; 503; case store (<code>routes/cases.ts:478+</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/cases/:caseId/summarise-latest</code></td>
+<td>none</td>
+<td>200 AI summary/update; 404/503; email/case store + AI (<code>routes/cases.ts:494+</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/cases/:caseId/log</code></td>
+<td>log entry body</td>
+<td>201/200 log entry; 400/404/503; case store (<code>routes/cases.ts:603+</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/cases/:caseId/resolution</code></td>
+<td>case ID</td>
+<td>200 suggested resolution; 404/503; resolution suggester + case/KB data (<code>routes/resolution.ts:20-31</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/cases/:caseId/resolution/refresh</code></td>
+<td>none</td>
+<td>200 refreshed suggestion; 503; resolution suggester (<code>routes/resolution.ts:34+</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/cases/:caseId/attachments</code></td>
+<td>case ID</td>
+<td>200 attachment metadata; 404/503; case attachment store/file storage (<code>routes/case-attachments.ts:43-52</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/cases/:caseId/attachments/request-upload</code></td>
+<td>filename/content type/size</td>
+<td>200 upload target; 400/503; file storage (<code>routes/case-attachments.ts:54-84</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/cases/:caseId/attachments/complete</code></td>
+<td>upload completion metadata</td>
+<td>201/200 attachment; 400/503; attachment store/storage (<code>routes/case-attachments.ts:86-103</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/cases/:caseId/attachments/:attachmentId/view</code></td>
+<td>IDs</td>
+<td>binary content/404/503; file storage (<code>routes/case-attachments.ts:105+</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/cases/backfill-ai-summaries</code></td>
+<td>admin/backfill options body</td>
+<td>200 job/result; 503; AI backfill + case DB (<code>routes/ai-backfill.ts:15+</code>).</td>
+</tr>
+</tbody></table></div>
+<h2>Email and Teams</h2>
+<div class='table-wrap'><table><thead><tr>
+<th>Method/path</th>
+<th>Input/purpose</th>
+<th>Response/dependency</th>
+</tr></thead><tbody>
+<tr>
+<td>GET <code>/api/email/browse</code></td>
+<td>`mailbox=personal</td>
+<td>shared<code>, optional </code>q`</td>
+<td>200 message list; 400/401/403/409/503; Microsoft Graph Outlook + personal mailbox store (<code>routes/email.ts:291-335</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/email/:caseId/attach</code></td>
+<td><code>graphMessageId</code>, <code>mailbox</code></td>
+<td>200 attached case/email; 400/404/503; Graph + email/case attachment stores (<code>routes/email.ts:342-360</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/email/:caseId</code></td>
+<td>case ID</td>
+<td>200 thread; 404/503; email store/Graph (<code>routes/email.ts:431+</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/email/:caseId/messages/:messageId/body</code></td>
+<td>IDs</td>
+<td>200 body HTML/text; 404/503; Graph/email store (<code>routes/email.ts:472+</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/email/:caseId/messages/:messageId/attachments/:attachmentId/view</code></td>
+<td>IDs</td>
+<td>binary; 404/503; Graph (<code>routes/email.ts:519+</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/email/:caseId/send</code></td>
+<td>to/cc/bcc/subject/body/attachments</td>
+<td>200 sent message; 400/403/503; Graph Outlook (<code>routes/email.ts:606+</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/email/:caseId/read</code></td>
+<td>message IDs/read state</td>
+<td>200 acknowledgement; 400/503; Graph/email store (<code>routes/email.ts:684+</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/teams/:caseId</code></td>
+<td>case ID</td>
+<td>200 messages; 503; Teams provider/Graph (<code>routes/teams.ts:97-108</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/teams/:caseId/threads</code></td>
+<td>case ID</td>
+<td>200 threads; 503; Teams store/Graph (<code>routes/teams.ts:110-121</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/teams/:caseId/threads</code></td>
+<td><code>label</code>, <code>recipientEmails[]</code></td>
+<td>200 thread; 400/409/503; Teams Graph (<code>routes/teams.ts:123-154</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/teams/:caseId/threads/:threadId</code></td>
+<td>IDs</td>
+<td>200 messages; 503; Teams Graph (<code>routes/teams.ts:157-174</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/teams/:caseId/threads/:threadId/members</code></td>
+<td>IDs</td>
+<td>200 members; 503; Teams Graph (<code>routes/teams.ts:176-187</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/teams/:caseId/threads/:threadId/message</code></td>
+<td><code>body</code>, recipient(s)</td>
+<td>200 message; 400/409/503; Teams Graph (<code>routes/teams.ts:189-222</code>).</td>
+</tr>
+<tr>
+<td>GET <code>/api/teams/:caseId/members</code></td>
+<td>case ID</td>
+<td>200 members; 503; Teams Graph (<code>routes/teams.ts:225-236</code>).</td>
+</tr>
+<tr>
+<td>POST <code>/api/teams/:caseId/message</code></td>
+<td><code>body</code>, recipient(s)</td>
+<td>200 message; 400/409/503; Teams Graph (<code>routes/teams.ts:238-260</code>).</td>
+</tr>
+</tbody></table></div>
+<h2>Knowledge base and quick steps</h2>
+<ul>
+<li>GET <code>/api/kb</code>: list articles → 200 array/503; <code>KbProvider</code> (mock or SharePoint/Graph) (<code>routes/kb.ts:21-28</code>).</li>
+<li>GET <code>/api/kb/search?q=</code>: search → 200 result array; missing q 400, provider 503 (<code>routes/kb.ts:32-44</code>).</li>
+<li>GET <code>/api/kb/:id</code>: article → 200 article, 400/404/503 (<code>routes/kb.ts:72-88</code>).</li>
+<li>GET <code>/api/kb/:id/file</code>: binary document with content headers; 400/404/503; SharePoint/Graph or provider (<code>routes/kb.ts:46-70</code>).</li>
+<li>POST <code>/api/kb</code>: body requires <code>caseId,caseTitle,rootCause,category,summary</code>; 200 saved article, 400/503; KB provider (<code>routes/kb.ts:90-104</code>).</li>
+<li>GET <code>/api/quick-steps</code>: user-owned list → 200; quick-steps persistence store.</li>
+<li>POST <code>/api/quick-steps</code>: body step → 201; 400/409; store.</li>
+<li>PATCH <code>/api/quick-steps/:id</code>: body updates → 200, 404/400/409; store.</li>
+<li>DELETE <code>/api/quick-steps/:id</code>: → 204, or 404; store.</li>
+<li>POST <code>/api/quick-steps/restore-defaults</code>: → 200 list; store. (All route definitions and status mapping: <code>routes/quick-steps.ts:1-16</code>; route redundantly applies <code>requireAuth</code>.)</li>
+</ul>
+<h2>Email intake and triage</h2>
+<ul>
+<li><code>/api/email-intake/status</code> GET → 200 intake status; <code>/api/email-intake/trigger</code> POST → 200 trigger result/503; support mailbox poller/intake (<code>routes/email-intake.ts:35-70</code>).</li>
+<li>Shared mailbox: GET <code>/api/mailbox/folders</code> (<code>mode=support|personal</code>) → <code>{mailboxEmail,folders}</code>; GET <code>/api/mailbox/messages</code> (<code>mode,folder,days,cursor</code>) → <code>{mailboxEmail,items,nextCursor?}</code>; GET <code>/api/mailbox/messages/:messageId/body</code> → <code>{bodyHtml,bodyPreview}</code>; POST <code>/api/mailbox/messages/:messageId/analyze</code> → case suggestion; POST <code>.../create</code> → <code>{ok,caseId,title,category,owner,assignedTo,matchedAccount,matchedContact,matchedAsset,...}</code>; GET <code>.../:messageId/routing</code> → recipient routing; POST <code>/api/mailbox/send</code> (<code>subject,body,toEmail</code>) → <code>{ok:true}</code>; POST <code>.../:messageId/delete</code> → <code>{ok:true}</code>; POST <code>.../:messageId/move</code> (<code>destinationFolder</code>) → moved message. Validation 400, personal auth 401, already-associated 409, missing/create business failure 422, Graph/provider 503. Microsoft Graph + triage stores + AI/case intake; detailed implementations/citations <code>routes/email-triage.ts:344-460</code>, <code>:463-593</code>, <code>:595-630</code>.</li>
+<li>Shared triage: GET <code>/api/email-triage</code> → pending triage list; GET <code>/api/personal-email-triage</code> → agent-owned pending list; GET <code>/api/personal-email-triage/changes</code> → change cursor/events; GET <code>/api/personal-email-triage/:id/body</code> → body; GET <code>.../:id/attachments</code> → metadata; GET <code>.../:id/attachments/:attachmentId/view</code> → binary; GET <code>.../:id/routing</code> → routing; POST <code>.../:id/send</code> → sent result; POST <code>.../:id/analyze</code> → AI suggestion; POST <code>.../:id/create</code> → created case projection; POST <code>.../:id/reject</code> → acknowledgement. Shared equivalents: POST <code>/api/email-triage/:id/analyze</code>, <code>/create</code>, <code>/send</code>, <code>/reject</code>; GET <code>/api/email-triage/:id/body</code>, <code>/routing</code>, <code>/attachments</code>, <code>/attachments/:attachmentId/view</code>. Inputs are IDs plus reviewed case/send/reject bodies; outputs are list/body/binary/suggestion/case/ack; common statuses 400/401/403/404/409/422/503. Microsoft Graph, <code>email-triage-store</code>, <code>personal-email-triage-store</code>, case intake, CRM matching, AI. Route registrations: <code>routes/email-triage.ts:1025-1207</code>, <code>:1302-1548</code>.</li>
+</ul>
+<h2>Backend implementation functions (exported/useful)</h2>
+<ul>
+<li>Case: <code>getCases</code>, <code>getCase</code>, <code>createCaseWithRecords</code>, <code>updateCase</code>, <code>addCaseLog</code>, <code>findSimilarCases</code>, <code>summariseEmail</code> (case store/AI; route call sites <code>routes/cases.ts:57-63</code>, <code>:310-358</code>, <code>:378-415</code>).</li>
+<li>CRM provider interface: <code>listAccounts</code>, <code>listContacts</code>, <code>createContact</code>, <code>listAssets</code>, <code>createAsset</code>, <code>listServiceLocations</code>, <code>forceRefresh</code>; source <code>getSourceInfo</code>, readiness <code>waitForCrmReady</code> (<code>routes/crm.ts:14-16</code>, <code>:56-166</code>).</li>
+<li>KB provider: <code>listArticles</code>, <code>searchArticles</code>, <code>getArticle</code>, <code>getDocumentFile</code>, <code>saveArticle</code> (<code>routes/kb.ts:21-103</code>).</li>
+<li>Teams provider: <code>listMessages</code>, <code>listThreads</code>, <code>createThread</code>, <code>listMembers</code>, <code>sendMessage</code>; delegated identity/token handling (<code>routes/teams.ts:97-260</code>).</li>
+<li>Mailbox/Graph: <code>browseInbox</code>, <code>sendGraphMail</code>, <code>getGraphRouting</code>, Graph body/attachment operations; triage <code>analyzeInboundEmail</code>, <code>processInboundEmail</code>, mailbox resolution and cursor handling (<code>routes/email.ts:291-335</code>; <code>routes/email-triage.ts:344-593</code>).</li>
+<li>Quick steps persistence: <code>listQuickSteps</code>, <code>createQuickStep</code>, <code>updateQuickStep</code>, <code>deleteQuickStep</code>, <code>restoreQuickStepDefaults</code> (<code>routes/quick-steps.ts:1-16</code>).</li>
+<li>D365 DB: <code>testD365CrmConnection</code>, <code>listD365CrmTables</code> (<code>routes/d365crm.ts:1-3</code>).</li>
+</ul>
+<h1>3. Microsoft Applications and Integrations</h1>
+<h2>Evidence status</h2>
+<ul>
+<li><strong>Explicit implementation facts</strong> are from source files below.</li>
+<li><strong>Inferred/architectural facts</strong> are marked <strong>[Inferred]</strong>; <code>docs/m365-techdesk-boundary-architecture.md</code> is explicitly labeled “Proposed decision” (lines 1–5), so its target-state statements must not be treated as universally deployed.</li>
+</ul>
+<h2>Microsoft identity / Entra ID</h2>
+<ul>
+<li>Entra ID is the application sign-in provider: OIDC authorization-code flow with PKCE, <code>openid profile email offline_access</code>, tenant check, nonce/state validation, secure HTTP-only cookies, and server session creation (<code>artifacts/api-server/src/routes/entra-auth.ts:225-328</code>).</li>
+<li>Stable identity is tenant + object ID (or subject), not mutable email. Existing email matches require explicit administrator-approved migration; otherwise account linking is rejected (<code>entra-auth.ts:101-221</code>). This protects case access and delegated-token ownership.</li>
+<li><strong>Scopes:</strong> sign-in explicitly requests <code>openid profile email offline_access</code> (<code>entra-auth.ts:250-259</code>). Microsoft Graph delegated scopes are not declared in this sign-in route; they are obtained through the separate Microsoft consent/token connection flow (<strong>[Inferred]</strong>, corroborated by architecture’s delegated-token description at <code>docs/m365-techdesk-boundary-architecture.md:167-174</code>).</li>
+<li>Missing Entra configuration returns a friendly 503; invalid tenant/callback/PKCE/state returns an auth error redirect (<code>entra-auth.ts:232-331</code>).</li>
+</ul>
+<h2>Microsoft Graph / Outlook / Exchange Online</h2>
+<h3>App-only shared mailbox</h3>
+<ul>
+<li>MSAL confidential-client client-credentials flow uses <code>GRAPH_TENANT_ID</code>, <code>GRAPH_CLIENT_ID</code>, <code>GRAPH_CLIENT_SECRET</code>, Graph <code>.default</code>; token is cached until 60 seconds before expiry (<code>artifacts/api-server/src/lib/graph-client.ts:1-10,46-105</code>). Missing credentials/token acquisition failure returns <code>null</code>, allowing provider callers to use mock/demo behavior (<code>graph-client.ts:8-10,84-109</code>).</li>
+<li>Source comments enumerate intended application permissions: <code>Mail.Read</code>, <code>Mail.ReadWrite</code>, <code>Mail.Send</code>, <code>MailboxFolder.Read.All</code>, <code>User.Read.All</code>, SharePoint <code>Sites.Read.All/Sites.ReadWrite.All/Sites.Selected</code>, and Teams <code>Chat.Create/Chat.ReadWrite.All/Chat.Read.All</code> (<code>graph-client.ts:12-18</code>). These are explicit code documentation, but actual tenant consent cannot be proven from repository alone.</li>
+<li>Shared triage/intake and shared mailbox operations use app-only Graph against a server-configured mailbox; architecture identifies this as the shared support mailbox and says mailbox target must be server-resolved, not derived from session email (<code>docs/m365-techdesk-boundary-architecture.md:94-116</code>).</li>
+<li>Typical data flow: Graph mailbox folders/messages/body/attachments -&gt; API -&gt; cockpit; commands include send, reply/reply-all/forward, move/delete (delete represented as move to Deleted Items), mark-read, and triage accept/reject. Microsoft remains authoritative; TechDesk stores workflow state and admitted evidence snapshots (<code>m365-techdesk-boundary-architecture.md:70-76,106-116,180-197</code>).</li>
+<li>No credentials means mock providers; Graph failures are surfaced as unavailable/degraded rather than silently treated as current data (<strong>[Inferred]</strong> from provider architecture and Graph null-token contract).</li>
+</ul>
+<h3>Delegated personal mailbox / personal triage</h3>
+<ul>
+<li>Personal mailbox access uses the authenticated agent’s delegated Microsoft token and Graph <code>/me</code>; owner/mailbox scoping prevents one agent seeing another’s queue. Personal actions include unread triage, lazy body read, send/reply/forward, move/delete/mark-read, and folder intake (<code>m365-techdesk-boundary-architecture.md:108-126,140-147</code>).</li>
+<li>Delegated identity is server-verified (Microsoft <code>/me</code> email/display name), not assumed from Replit session email; encrypted delegated access/refresh tokens are agent-keyed (<code>m365-techdesk-boundary-architecture.md:167-174</code>).</li>
+<li>Explicit no-fallback rule: expired/missing delegated consent must produce reconnect/permission-required behavior; it must not fall back to app-only personal access (<code>m365-techdesk-boundary-architecture.md:61-64</code>). Tests also document “never falls back to app-only Graph for an unarchived personal attachment” (search evidence in <code>artifacts/api-server/src/routes/email-mailbox.test.ts</code>).</li>
+<li>Personal folder intake is disabled by default, agent-selected, mailbox-bound, and uses durable message ledger/checkpoint/retry processing; Graph webhooks are optimization, not recovery (<code>m365-techdesk-boundary-architecture.md:140-147</code>).</li>
+</ul>
+<h3>Email snapshots and attachments</h3>
+<ul>
+<li>Case admission/manual attach creates a bounded immutable snapshot with source tenant/mailbox, Graph IDs/change metadata where available, capture time, hash/version and provenance; ordinary browsing is live and not a mailbox replica (<code>m365-techdesk-boundary-architecture.md:70-76,128-138</code>).</li>
+<li>Email attachment metadata may be stored while bytes are fetched live; admitted bytes become TechDesk case evidence/object-store content. Uploaded case files are separate TechDesk-owned evidence (<code>m365-techdesk-boundary-architecture.md:128-138,191-194</code>). Inline rendering is restricted by MIME policy and <code>nosniff</code>; active HTML/SVG/XML must not execute (<strong>[Architecture explicit]</strong>, <code>m365-techdesk-boundary-architecture.md:134-136</code>).</li>
+<li>Inbox discovery is bounded (latest 50 unread; mailbox pages generally 50; manual attach 30; case-tag reads 50/folder) and therefore requires recovery/checkpoint logic for completeness (<code>m365-techdesk-boundary-architecture.md:116,122-147</code>).</li>
+</ul>
+<h2>Teams</h2>
+<ul>
+<li>Routes provide case thread listing, members, history and send operations (<code>artifacts/api-server/src/routes/teams.ts:27-38</code>). Active provider is mock or Graph. With Microsoft connected, delegated token is passed through; live chat writes run as agent because app-only Graph cannot post to live chats (<code>teams.ts:34-38</code>).</li>
+<li>The server resolves delegated Microsoft <code>/me</code> email/display name rather than Replit session identity (<code>teams.ts:53-70</code>), and rejects/asks reconnect when delegated state is absent/expired (<code>teams.ts:48-51</code>). Mock Teams remains usable without connection (<strong>explicit</strong>, <code>teams.ts:34-38</code>).</li>
+<li>Case chats are durable opaque mappings; history/members are live reads. Create chat, add members, and post message are commands. No app-only send fallback; email fallback is documented in Graph client comments for blocked Teams posts (<code>graph-client.ts:20-23</code>), but route-level Teams behavior requires delegated connection (<strong>[Inferred: exact fallback depends on provider route]</strong>).</li>
+<li>Teams loop-ins append a case log entry and update case status per product documentation (<code>replit.md</code> search result / <code>documents/business-process-brief.md</code>); remote chat content remains Microsoft-owned (<strong>[Architecture explicit]</strong>, <code>m365-techdesk-boundary-architecture.md:149-157</code>).</li>
+</ul>
+<h2>SharePoint knowledge base</h2>
+<ul>
+<li>SharePoint-backed KB uses Graph app-only access (documented application permissions include Sites read/write variants, <code>graph-client.ts:12-16</code>). API route comments identify the KB as mock or SharePoint/Graph-backed (<code>artifacts/api-server/src/routes/kb.ts:1-16</code>).</li>
+<li>Flow: resolve configured site/list, live list/search/read with paging, preview/link articles, and create a list item when saving a case summary. Content remains SharePoint-owned; TechDesk may retain a reference/pin (<code>m365-techdesk-boundary-architecture.md:159-165</code>).</li>
+<li>If SharePoint is unavailable, the product documentation explicitly specifies sessionStorage retry queue and later/manual retry; this is a workflow fallback, not a silent substitute (<strong>[Explicit product rule]</strong>, <code>replit.md</code> lines around 132–155 / <code>documents/techdesk-feature-reference.md</code>). Site/list resolution is process-cached and should be pinned administratively in production (<strong>[Architecture recommendation]</strong>, <code>m365-techdesk-boundary-architecture.md:161-165</code>).</li>
+</ul>
+<h2>Dynamics 365 / Azure PostgreSQL</h2>
+<ul>
+<li><code>D365CRM_DATABASE_URL</code> connects to the configured Azure PostgreSQL/D365 CRM database; status and table discovery endpoints report missing credentials, connected/server version, or errors (<code>artifacts/api-server/src/routes/d365crm.ts:4-51</code>).</li>
+<li>The database physically stores <code>crm.*</code> TechDesk case/workflow tables, but TechDesk is the write authority for cases, status, assignment, SLA, logs, triage, links and evidence references. Imported D365 accounts/contacts/assets/locations are read-only CRM master data; there is no generic bidirectional case sync (<code>m365-techdesk-boundary-architecture.md:203-207</code>).</li>
+<li>CRM/provider fallback is mock data when live credentials/provider unavailable, and UI badges distinguish DEMO/LIVE/LIVE-warning per integration (<strong>[Explicit product rule]</strong>, <code>replit.md</code> lines around 126–155; implementation details should be verified in provider files).</li>
+</ul>
+<h2>Other actually present integrations</h2>
+<ul>
+<li><strong>OpenAI</strong> integration library exists (<code>lib/integrations-openai-ai-server/src/*</code>); repository search identifies image/audio/batch/client modules. It is not a Microsoft service and no Microsoft auth/scopes apply. <strong>[Explicit presence; purpose inferred from module names].</strong></li>
+<li><strong>Replit/cockpit session auth</strong> is separate from Microsoft identity and authorizes TechDesk workflow only; it must not select Microsoft mailboxes (<strong>[Architecture explicit]</strong>, <code>m365-techdesk-boundary-architecture.md:167-174</code>).</li>
+</ul>
+<h1>4. Formatting and Presentation Conventions</h1>
+<h2>Case IDs and entities</h2>
+<ul>
+<li>Case IDs are displayed in uppercase <code>CASE-####</code> form in UI fixtures/wireframes (for example <code>CASE-1031</code>, <code>CASE-1065</code>; <code>attached_assets/Pasted--Before-writing-any-code-use-this-wireframe-as-the-visu_1780424323034.txt:25-31</code>; Teams component tests). The exact generator/persistence rule is not established by the inspected excerpts (<strong>[Inferred convention; verify generator]</strong>).</li>
+<li>Names/emails are rendered as <code>Display Name &lt;email&gt;</code> in quoted email history (<code>artifacts/support-cockpit/src/lib/email-content.ts:39-51</code>). Agent identity helpers exist (<code>artifacts/support-cockpit/src/lib/agentIdentity.ts</code>); Microsoft display name/email takes precedence for delegated actions (<code>teams.ts:53-70</code>).</li>
+<li>Email subjects use <code>(no subject)</code> when empty in quoted history (<code>email-content.ts:47-50</code>).</li>
+</ul>
+<h2>Dates, times, timezone</h2>
+<ul>
+<li>Stored timestamps are parsed with JavaScript <code>new Date()</code> and invalid/empty values become null (<code>artifacts/support-cockpit/src/lib/sla-config.ts:45-54</code>). SLA calculations use absolute elapsed seconds from creation; no business-hours or explicit timezone conversion is shown (<code>sla-config.ts:1-12,22-41</code>). <strong>[Explicit code; timezone handling is therefore runtime/browser/ISO-parser dependent, not an app-defined timezone].</strong></li>
+<li>UI uses US English locale and 12-hour clock in several components: <code>toLocaleString(&quot;en-US&quot;, {month/day/year/hour/minute,hour12:true})</code> and <code>toLocaleDateString(&quot;en-US&quot;, {month,day})</code> (<code>artifacts/support-cockpit/src/components/ResolutionPanel.tsx:18</code>; <code>TeamsChat.tsx:140</code>). Email history preserves the timestamp string as supplied (<code>email-content.ts:47</code>).</li>
+<li>Relative labels include <code>Today</code>, <code>Yesterday</code> in the UI/wireframe; exact formatter varies by component (<strong>[Explicit convention from wireframe; implementation may vary]</strong>).</li>
+</ul>
+<h2>Statuses, priorities, categories</h2>
+<ul>
+<li>Priority enum is uppercase <code>CRITICAL</code>, <code>HIGH</code>, <code>MEDIUM</code>, <code>LOW</code>, mapped to destructive/orange/primary/green badge colors (<code>artifacts/support-cockpit/src/components/CaseQueueCard.tsx:24-31</code>).</li>
+<li>Status labels include <code>New/Unassigned</code> (and other mappings continue in <code>CaseQueueCard.tsx:33+</code>); status is presented as colored badges. SLA risk uses destructive bold for breached, orange under two hours, muted otherwise (<code>CaseQueueCard.tsx:18-21</code>).</li>
+<li>Categories are human-readable strings and used for reporting/MTTR grouping; no canonical category casing list was found (<strong>[Inferred from Dashboard/reporting code]</strong>).</li>
+</ul>
+<h2>SLA / target formatting</h2>
+<ul>
+<li>Three clocks—First Response, Solution Identified, Resolution—are measured from case creation and configured by priority (<code>artifacts/support-cockpit/src/lib/sla-config.ts:1-43</code>). Targets: Critical 4h/1w/2w; High 8h/2w/4w; Medium 1d/3w/6w; Low 2d/4w/8w.</li>
+<li>Durations display compactly as <code>Xd Yh</code>, <code>Xh Ym</code>, <code>Xm</code>, <code>&lt; 1m</code>; queue target uses <code>Breached</code>, otherwise <code>d h</code>, <code>h m</code>, or <code>m remaining</code> (<code>sla-config.ts:56-69</code>; <code>CaseQueueCard.tsx:8-16</code>). At-risk threshold is 20% remaining (<strong>[Explicit, from SLAPillGroup search/code]</strong>).</li>
+</ul>
+<h2>Email text/HTML sanitization</h2>
+<ul>
+<li>Email HTML is deliberately rendered as text, never React/browser markup. Script/style blocks are removed; <code>&lt;br&gt;</code> and block closing tags become line breaks; DOMParser decodes entities and <code>textContent</code> strips presentation markup; whitespace/newlines are normalized and trimmed (<code>artifacts/support-cockpit/src/lib/email-content.ts:1-30</code>).</li>
+<li>Preview collapses newlines and truncates to 140 characters with a Unicode ellipsis (<code>email-content.ts:33-37</code>). Quoted replies prefix each line with <code>&gt; </code> (<code>email-content.ts:39-51</code>).</li>
+<li>Attachment rendering follows MIME allowlisting/download fallback and <code>nosniff</code> per architecture; untrusted active document formats must not execute (<code>m365-techdesk-boundary-architecture.md:134-136</code>).</li>
+</ul>
+<h2>Responsive UI/style conventions</h2>
+<ul>
+<li>Tailwind CSS v4 plus <code>tw-animate-css</code> and typography plugin are global (<code>artifacts/support-cockpit/src/index.css:1-5</code>). Theme uses CSS variables for semantic background/foreground/border/card/sidebar/primary/destructive/chart colors, with light/dark custom variant and shared radius scale (<code>index.css:5-67</code>).</li>
+<li>Components use compact utility classes, semantic badges, cards, tabs, drawers/panels, responsive chart containers (<code>ResponsiveContainer width=&quot;100%&quot;</code> in <code>artifacts/support-cockpit/src/pages/Dashboard.tsx:252-264</code>), and mobile hooks/components (<code>artifacts/support-cockpit/src/hooks/use-mobile.tsx</code>, <code>components/ui/drawer.tsx</code>). <strong>[Responsive convention explicit; exact breakpoint behavior is distributed across components].</strong></li>
+<li>Typography conventions include small dense metadata (<code>text-xs</code>/<code>text-sm</code>), semibold headings, tabular numerals for counts/durations, rounded cards/buttons, muted text for secondary data, and color + text labels for state (not color alone) (<strong>[Explicit utility usage; generalized from inspected components]</strong>).</li>
+</ul>
+<h2>Notable trust/fallback caveats</h2>
+<ul>
+<li>The architecture document explicitly calls out a legacy mismatch: some legacy case-email reads may be delegated <code>/me</code> while sends used app-only <code>/users/{session email}</code>; this is a defect, not an approved model. Target/current safeguards require server-resolved shared mailbox and fail-closed behavior (<code>m365-techdesk-boundary-architecture.md:94-116</code>).</li>
+<li>Mock providers are intentional when credentials are absent; this keeps the cockpit usable but means DEMO data must not be mistaken for live Microsoft data (<code>replit.md</code> lines around 126–155).</li>
+</ul>
+</body>
+</html>

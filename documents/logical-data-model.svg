@@ -1,0 +1,269 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2200" height="1660" viewBox="0 0 2200 1660" font-family="Arial, Helvetica, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L7,3 L0,6 Z" fill="#64748B"/>
+    </marker>
+    <style>
+      .title { font-size:31px; font-weight:700; fill:#172033; }
+      .subtitle { font-size:16px; fill:#526176; }
+      .section { font-size:19px; font-weight:700; fill:#243247; letter-spacing:.4px; }
+      .entity-title { font-size:17px; font-weight:700; fill:#fff; }
+      .field { font-size:15px; fill:#253247; }
+      .note { font-size:14px; fill:#526176; }
+      .small { font-size:13px; fill:#526176; }
+      .key { font-weight:700; fill:#172033; }
+      .card { fill:#fff; stroke:#C8D2DF; stroke-width:1.6; }
+      .logical { fill:none; stroke:#65758B; stroke-width:2; stroke-dasharray:7 6; }
+      .owned { fill:none; stroke:#17806D; stroke-width:2.2; }
+      .external { fill:none; stroke:#4476B8; stroke-width:2; stroke-dasharray:5 5; }
+      .callout { fill:#F5F8FC; stroke:#D6DFEA; stroke-width:1.4; }
+    </style>
+  </defs>
+  <rect width="2200" height="1660" fill="#F7F9FC"/>
+  <text x="1100" y="52" text-anchor="middle" class="title">TechDesk — Logical Data Model</text>
+  <text x="1100" y="82" text-anchor="middle" class="subtitle">Application persistence, logical references, and external systems of record · Updated September 2026</text>
+
+  <!-- Ownership and provenance regions -->
+  <rect x="34" y="112" width="430" height="1050" rx="14" fill="#EEF5FF" stroke="#B8CCE8" stroke-width="1.5"/>
+  <text x="58" y="148" class="section" fill="#315F9A">EXTERNAL CRM PROVIDER</text>
+  <text x="58" y="174" class="note">Provider-owned records; not TechDesk tables</text>
+
+  <rect x="492" y="112" width="1674" height="1050" rx="14" fill="#F0F8F5" stroke="#B9DCD0" stroke-width="1.5"/>
+  <text x="518" y="148" class="section" fill="#146B5B">CRM SCHEMA · TECHDESK-OWNED TABLES</text>
+  <text x="518" y="174" class="note">No SQL foreign keys on these tables; dashed links below are logical references only.</text>
+
+  <!-- CRM provider entities -->
+  <g>
+    <rect x="60" y="210" width="360" height="144" rx="9" class="card" stroke="#7197C8"/>
+    <path d="M69 210 H411 Q420 210 420 219 V249 H60 V219 Q60 210 69 210" fill="#4476B8"/>
+    <text x="240" y="237" text-anchor="middle" class="entity-title">CRM Account</text>
+    <text x="82" y="281" class="field key">id · provider key (opaque)</text>
+    <text x="82" y="307" class="field">name · provider-managed attributes</text>
+    <text x="82" y="334" class="small">System of record: external CRM</text>
+
+    <rect x="60" y="382" width="360" height="164" rx="9" class="card" stroke="#7197C8"/>
+    <path d="M69 382 H411 Q420 382 420 391 V421 H60 V391 Q60 382 69 382" fill="#4476B8"/>
+    <text x="240" y="409" text-anchor="middle" class="entity-title">CRM Contact</text>
+    <text x="82" y="453" class="field key">id · provider key (opaque)</text>
+    <text x="82" y="479" class="field">account reference, name, phone</text>
+    <text x="82" y="505" class="field">email · provider-managed attributes</text>
+    <text x="82" y="532" class="small">Distinct from techdesk_contact</text>
+
+    <rect x="60" y="574" width="360" height="164" rx="9" class="card" stroke="#7197C8"/>
+    <path d="M69 574 H411 Q420 574 420 583 V613 H60 V583 Q60 574 69 574" fill="#4476B8"/>
+    <text x="240" y="601" text-anchor="middle" class="entity-title">CRM Asset</text>
+    <text x="82" y="645" class="field key">id · provider key (opaque)</text>
+    <text x="82" y="671" class="field">account reference, name</text>
+    <text x="82" y="697" class="field">serial number · provider-managed</text>
+    <text x="82" y="724" class="small">Distinct from techdesk_asset</text>
+  </g>
+
+  <!-- Central case entity -->
+  <g>
+    <rect x="760" y="210" width="560" height="506" rx="10" class="card" stroke="#13806A" stroke-width="2.4"/>
+    <path d="M770 210 H1310 Q1320 210 1320 220 V254 H760 V220 Q760 210 770 210" fill="#17806D"/>
+    <text x="1040" y="240" text-anchor="middle" class="entity-title">crm.techdesk_case</text>
+    <text x="784" y="286" class="field key">id · PK</text>
+    <text x="784" y="312" class="field">title, category, description</text>
+    <text x="784" y="338" class="field">priority, status, sla_seconds_remaining</text>
+    <text x="784" y="364" class="field">owner, assigned_to, next_action_by</text>
+    <text x="784" y="390" class="field">account_id · required opaque app-level reference</text>
+    <text x="784" y="416" class="field">contact_id · nullable opaque reference</text>
+    <text x="784" y="442" class="field">asset_id · nullable opaque reference</text>
+    <text x="784" y="468" class="field">ai_summary + manual flag</text>
+    <text x="784" y="494" class="field">latest_update + manual flag, email id / at</text>
+    <text x="784" y="520" class="field">resolution_data JSONB · resolution_draft JSONB</text>
+    <text x="784" y="546" class="field">resolution email status / hash / error</text>
+    <text x="784" y="572" class="field">resolved_at, resolved_in_minutes</text>
+    <text x="784" y="598" class="field">source_email_key · UNIQUE, nullable</text>
+    <text x="784" y="624" class="field">created_at, modified_at</text>
+    <line x1="784" y1="646" x2="1296" y2="646" stroke="#E0E7EF"/>
+    <text x="784" y="672" class="small">Resolution is embedded JSON/state on the case, not a separate table.</text>
+    <text x="784" y="694" class="small">IDs for CRM references are opaque; no database FK is declared.</text>
+  </g>
+
+  <!-- Case children at right -->
+  <g>
+    <rect x="1450" y="210" width="660" height="166" rx="9" class="card" stroke="#54A592"/>
+    <path d="M1459 210 H2101 Q2110 210 2110 219 V249 H1450 V219 Q1450 210 1459 210" fill="#29937D"/>
+    <text x="1780" y="237" text-anchor="middle" class="entity-title">crm.techdesk_case_log</text>
+    <text x="1474" y="282" class="field key">id · PK</text>
+    <text x="1474" y="308" class="field">case_id · logical reference</text>
+    <text x="1474" y="334" class="field">type, actor, timestamp, description</text>
+    <text x="1474" y="360" class="small">One case has zero or many activity log rows.</text>
+
+    <rect x="1450" y="398" width="660" height="178" rx="9" class="card" stroke="#54A592"/>
+    <path d="M1459 398 H2101 Q2110 398 2110 407 V437 H1450 V407 Q1450 398 1459 398" fill="#29937D"/>
+    <text x="1780" y="425" text-anchor="middle" class="entity-title">crm.techdesk_case_email_attachments</text>
+    <text x="1474" y="470" class="field key">id · PK</text>
+    <text x="1474" y="496" class="field">case_id, graph_message_id · UNIQUE pair</text>
+    <text x="1474" y="522" class="field">mailbox_email, attached_by, attached_at</text>
+    <text x="1474" y="548" class="field">message_snapshot JSONB</text>
+
+    <rect x="1450" y="598" width="660" height="196" rx="9" class="card" stroke="#54A592"/>
+    <path d="M1459 598 H2101 Q2110 598 2110 607 V637 H1450 V607 Q1450 598 1459 598" fill="#29937D"/>
+    <text x="1780" y="625" text-anchor="middle" class="entity-title">crm.techdesk_case_email_attachment_files</text>
+    <text x="1474" y="670" class="field key">id · PK</text>
+    <text x="1474" y="696" class="field">case_id, graph_message_id, attachment_id · UNIQUE tuple</text>
+    <text x="1474" y="722" class="field">object_path · UNIQUE, nullable; name, size, content_type</text>
+    <text x="1474" y="748" class="field">status, recovery_attempts, last_recovery_error</text>
+    <text x="1474" y="774" class="small">Metadata and recovery state; bytes live in private object storage.</text>
+
+    <rect x="1450" y="816" width="660" height="166" rx="9" class="card" stroke="#54A592"/>
+    <path d="M1459 816 H2101 Q2110 816 2110 825 V855 H1450 V825 Q1450 816 1459 816" fill="#29937D"/>
+    <text x="1780" y="843" text-anchor="middle" class="entity-title">crm.techdesk_case_file_attachments</text>
+    <text x="1474" y="888" class="field key">id · PK</text>
+    <text x="1474" y="914" class="field">case_id · logical reference; object_path · UNIQUE</text>
+    <text x="1474" y="940" class="field">name, size_bytes, content_type, status</text>
+    <text x="1474" y="966" class="field">uploaded_by, uploaded_at</text>
+
+    <rect x="1450" y="1004" width="660" height="132" rx="9" class="card" stroke="#54A592"/>
+    <path d="M1459 1004 H2101 Q2110 1004 2110 1013 V1043 H1450 V1013 Q1450 1004 1459 1004" fill="#29937D"/>
+    <text x="1780" y="1031" text-anchor="middle" class="entity-title">crm.techdesk_case_teams_thread</text>
+    <text x="1474" y="1076" class="field key">(case_id, id) · composite PK</text>
+    <text x="1474" y="1102" class="field">chat_id · UNIQUE, label, is_legacy, created_at, updated_at</text>
+    <text x="1474" y="1126" class="small">Chat/thread metadata only; message content remains in Graph.</text>
+  </g>
+
+  <!-- Local contact and asset records -->
+  <g>
+    <rect x="530" y="760" width="400" height="178" rx="9" class="card" stroke="#54A592"/>
+    <path d="M539 760 H921 Q930 760 930 769 V799 H530 V769 Q530 760 539 760" fill="#29937D"/>
+    <text x="730" y="787" text-anchor="middle" class="entity-title">crm.techdesk_contact</text>
+    <text x="552" y="832" class="field key">id · PK</text>
+    <text x="552" y="858" class="field">account_id · required opaque reference</text>
+    <text x="552" y="884" class="field">name, phone, email, created_at</text>
+    <text x="552" y="916" class="small">TechDesk-created; account 1 : 0..* local rows.</text>
+
+    <rect x="970" y="760" width="400" height="178" rx="9" class="card" stroke="#54A592"/>
+    <path d="M979 760 H1361 Q1370 760 1370 769 V799 H970 V769 Q970 760 979 760" fill="#29937D"/>
+    <text x="1170" y="787" text-anchor="middle" class="entity-title">crm.techdesk_asset</text>
+    <text x="992" y="832" class="field key">id · PK</text>
+    <text x="992" y="858" class="field">account_id · required opaque reference</text>
+    <text x="992" y="884" class="field">name, serial_number, created_at</text>
+    <text x="992" y="916" class="small">TechDesk-created; account 1 : 0..* local rows.</text>
+  </g>
+  <g>
+    <rect x="530" y="966" width="400" height="176" rx="9" class="card" stroke="#54A592"/>
+    <path d="M539 966 H921 Q930 966 930 975 V1005 H530 V975 Q530 966 539 966" fill="#29937D"/>
+    <text x="730" y="993" text-anchor="middle" class="entity-title">crm.email_triage_queue</text>
+    <text x="552" y="1038" class="field key">id · PK</text>
+    <text x="552" y="1064" class="field">graph_message_id · UNIQUE</text>
+    <text x="552" y="1090" class="field">status, is_read, case_id nullable</text>
+    <text x="552" y="1120" class="small">Optional logical link to a case.</text>
+
+    <rect x="970" y="966" width="400" height="176" rx="9" class="card" stroke="#54A592"/>
+    <path d="M979 966 H1361 Q1370 966 1370 975 V1005 H970 V975 Q970 966 979 966" fill="#29937D"/>
+    <text x="1170" y="993" text-anchor="middle" class="entity-title">crm.personal_email_triage_queue</text>
+    <text x="992" y="1038" class="field key">id · PK</text>
+    <text x="992" y="1064" class="field">owner_agent_id, graph_message_id · UNIQUE pair</text>
+    <text x="992" y="1090" class="field">mailbox_email, status, case_id nullable</text>
+    <text x="992" y="1120" class="small">Optional logical link to a case.</text>
+  </g>
+
+  <!-- App-owned logical refs -->
+  <path d="M420 281 C560 281 625 376 760 390" class="external" marker-end="url(#arrow)"/>
+  <text x="506" y="290" class="small" fill="#315F9A">opaque account reference</text>
+  <text x="506" y="310" class="small" fill="#315F9A">Account 1 : 0..* cases</text>
+  <path d="M420 462 C590 462 650 416 760 416" class="external" marker-end="url(#arrow)"/>
+  <text x="502" y="448" class="small" fill="#315F9A">optional contact reference</text>
+  <text x="502" y="468" class="small" fill="#315F9A">Contact 0..1 : 0..* cases</text>
+  <path d="M420 655 C590 655 650 442 760 442" class="external" marker-end="url(#arrow)"/>
+  <text x="496" y="638" class="small" fill="#315F9A">optional asset reference</text>
+  <text x="496" y="658" class="small" fill="#315F9A">Asset 0..1 : 0..* cases</text>
+
+  <!-- Case to child logical relationships -->
+  <path d="M1320 282 H1450" class="owned" marker-end="url(#arrow)"/>
+  <text x="1332" y="270" class="small">1 : 0..*</text>
+  <path d="M1320 342 C1382 342 1390 478 1450 478" class="owned" marker-end="url(#arrow)"/>
+  <text x="1340" y="398" class="small">1 : 0..*</text>
+  <path d="M1320 412 C1388 412 1385 684 1450 684" class="owned" marker-end="url(#arrow)"/>
+  <text x="1340" y="550" class="small">1 : 0..*</text>
+  <path d="M1320 492 C1395 492 1380 900 1450 900" class="owned" marker-end="url(#arrow)"/>
+  <text x="1340" y="766" class="small">1 : 0..*</text>
+  <path d="M1320 572 C1390 572 1386 1068 1450 1068" class="owned" marker-end="url(#arrow)"/>
+  <text x="1340" y="1030" class="small">1 : 0..*</text>
+
+  <!-- External systems and non-relational stores -->
+  <rect x="34" y="1184" width="660" height="192" rx="13" fill="#F1F6FD" stroke="#B8CCE8" stroke-width="1.5"/>
+  <text x="58" y="1220" class="section" fill="#315F9A">EXTERNAL CONTENT &amp; FILE SYSTEMS</text>
+  <rect x="58" y="1242" width="286" height="84" rx="8" fill="#fff" stroke="#7197C8" stroke-width="1.4"/>
+  <text x="201" y="1272" text-anchor="middle" class="field key">Microsoft Graph</text>
+  <text x="201" y="1298" text-anchor="middle" class="small">Owns mail and Teams content</text>
+  <rect x="364" y="1242" width="300" height="84" rx="8" fill="#fff" stroke="#7197C8" stroke-width="1.4"/>
+  <text x="514" y="1272" text-anchor="middle" class="field key">Private object store</text>
+  <text x="514" y="1298" text-anchor="middle" class="small">Owns attachment bytes</text>
+  <text x="58" y="1352" class="small">SharePoint owns the knowledge base; no local kb_entry table.</text>
+  <text x="58" y="1370" class="small">No local email_message, teams_message, or resolution table.</text>
+
+  <rect x="720" y="1184" width="1446" height="192" rx="13" fill="#FFF9EC" stroke="#E7D4A8" stroke-width="1.5"/>
+  <text x="746" y="1220" class="section" fill="#8B6418">PERSISTED CASE STATUS · FIVE STAGES</text>
+  <g>
+    <rect x="748" y="1242" width="260" height="66" rx="9" fill="#fff" stroke="#DCC58E"/>
+    <text x="878" y="1282" text-anchor="middle" class="field key">New/Unassigned</text>
+    <rect x="1032" y="1242" width="260" height="66" rx="9" fill="#fff" stroke="#DCC58E"/>
+    <text x="1162" y="1282" text-anchor="middle" class="field key">In Progress</text>
+    <rect x="1316" y="1242" width="260" height="66" rx="9" fill="#fff" stroke="#DCC58E"/>
+    <text x="1446" y="1282" text-anchor="middle" class="field key">Solution Identified</text>
+    <rect x="1600" y="1242" width="260" height="66" rx="9" fill="#fff" stroke="#DCC58E"/>
+    <text x="1730" y="1282" text-anchor="middle" class="field key">Pending Resolution</text>
+    <rect x="1884" y="1242" width="252" height="66" rx="9" fill="#fff" stroke="#DCC58E"/>
+    <text x="2010" y="1282" text-anchor="middle" class="field key">Closed</text>
+    <path d="M1008 1275 H1024 M1292 1275 H1308 M1576 1275 H1592 M1860 1275 H1876" stroke="#A17B31" stroke-width="2" marker-end="url(#arrow)"/>
+  </g>
+  <text x="748" y="1344" class="small">Assigned and Waiting are not stages. Status is stored on Case; no separate lifecycle or dependency table is implied.</text>
+
+  <!-- Shared database -->
+  <rect x="34" y="1400" width="2132" height="220" rx="14" fill="#F2F3FA" stroke="#C7C9DF" stroke-width="1.5"/>
+  <text x="58" y="1437" class="section" fill="#555A8A">SHARED APPLICATION DATABASE · IDENTITY &amp; AGENT PREFERENCES</text>
+
+  <g>
+    <rect x="58" y="1458" width="280" height="134" rx="9" class="card" stroke="#9699C3"/>
+    <path d="M67 1458 H329 Q338 1458 338 1467 V1491 H58 V1467 Q58 1458 67 1458" fill="#686DA2"/>
+    <text x="198" y="1482" text-anchor="middle" class="entity-title">users</text>
+    <text x="78" y="1522" class="field key">id · PK</text>
+    <text x="78" y="1548" class="field">shared user identity</text>
+    <text x="78" y="1576" class="small">User table</text>
+
+    <rect x="358" y="1458" width="280" height="134" rx="9" class="card" stroke="#9699C3"/>
+    <path d="M367 1458 H629 Q638 1458 638 1467 V1491 H358 V1467 Q358 1458 367 1458" fill="#686DA2"/>
+    <text x="498" y="1482" text-anchor="middle" class="entity-title">sessions</text>
+    <text x="378" y="1522" class="field key">sid · PK</text>
+    <text x="378" y="1548" class="field">session persistence</text>
+
+    <rect x="658" y="1458" width="330" height="134" rx="9" class="card" stroke="#9699C3"/>
+    <path d="M667 1458 H979 Q988 1458 988 1467 V1491 H658 V1467 Q658 1458 667 1458" fill="#686DA2"/>
+    <text x="823" y="1482" text-anchor="middle" class="entity-title">entra_identities</text>
+    <text x="678" y="1522" class="field key">(tenant_id, object_id) · PK</text>
+    <text x="678" y="1548" class="field">user_id · UNIQUE; created / updated</text>
+    <text x="678" y="1576" class="small">Stable Entra principal binding</text>
+
+    <rect x="1008" y="1458" width="330" height="134" rx="9" class="card" stroke="#9699C3"/>
+    <path d="M1017 1458 H1329 Q1338 1458 1338 1467 V1491 H1008 V1467 Q1008 1458 1017 1458" fill="#686DA2"/>
+    <text x="1173" y="1482" text-anchor="middle" class="entity-title">microsoft_tokens</text>
+    <text x="1028" y="1522" class="field key">agent_id · PK</text>
+    <text x="1028" y="1548" class="field">encrypted tokens, expires_at</text>
+    <text x="1028" y="1576" class="small">Per-agent Microsoft credentials</text>
+
+    <rect x="1358" y="1458" width="340" height="134" rx="9" class="card" stroke="#9699C3"/>
+    <path d="M1367 1458 H1689 Q1698 1458 1698 1467 V1491 H1358 V1467 Q1358 1458 1367 1458" fill="#686DA2"/>
+    <text x="1528" y="1482" text-anchor="middle" class="entity-title">quick_steps</text>
+    <text x="1378" y="1522" class="field key">id · PK</text>
+    <text x="1378" y="1548" class="field">owner_user_id, action JSONB</text>
+    <text x="1378" y="1576" class="small">shortcut, position</text>
+
+    <rect x="1718" y="1458" width="420" height="134" rx="9" class="card" stroke="#9699C3"/>
+    <path d="M1727 1458 H2129 Q2138 1458 2138 1467 V1491 H1718 V1467 Q1718 1458 1727 1458" fill="#686DA2"/>
+    <text x="1928" y="1482" text-anchor="middle" class="entity-title">quick_step_preferences</text>
+    <text x="1738" y="1522" class="field key">owner_user_id · PK</text>
+    <text x="1738" y="1548" class="field">per-user preference state</text>
+  </g>
+
+  <!-- Provenance and cardinality legend -->
+  <rect x="34" y="1632" width="2132" height="1" fill="#D9E1EB"/>
+  <rect x="42" y="1640" width="16" height="10" fill="#17806D"/><text x="66" y="1651" class="small">TechDesk-owned SQL table</text>
+  <rect x="270" y="1640" width="16" height="10" fill="#4476B8"/><text x="294" y="1651" class="small">External CRM-owned record</text>
+  <line x1="540" y1="1645" x2="584" y2="1645" class="logical"/><text x="594" y="1651" class="small">Logical reference, not a SQL FK</text>
+  <line x1="890" y1="1645" x2="934" y2="1645" class="owned"/><text x="944" y="1651" class="small">Owned-table relationship by shared identifier</text>
+  <text x="1395" y="1651" class="small">PK = primary key · UNIQUE = unique constraint · 1 : 0..* = one-to-many optional child rows</text>
+</svg>

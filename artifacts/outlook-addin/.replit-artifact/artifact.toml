@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/outlook-addin/"
+title = "TechDesk Outlook Add-in"
+description = "A native Outlook companion for case creation and linking, quick case updates, AI reply assistance, and Knowledge Base and Resolve dialogs using the existing TechDesk backend."
+version = "1.0.0"
+id = "artifacts/outlook-addin"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/outlook-addin/" ]
+localPort = 19134
+
+[services.development]
+run = "pnpm --filter @workspace/outlook-addin run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/outlook-addin", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/outlook-addin/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19134"
+BASE_PATH = "/outlook-addin/"
