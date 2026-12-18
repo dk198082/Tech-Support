@@ -50,3 +50,10 @@ Thumbs.db
 .local/
 .config/
 /artifacts/outlook-addin/public/techdesk-outlook-send.xml
+
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+build/
