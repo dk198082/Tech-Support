@@ -10,7 +10,6 @@ COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY artifacts/api-server/package.json artifacts/api-server/package.json
 COPY artifacts/support-cockpit/package.json artifacts/support-cockpit/package.json
 COPY artifacts/outlook-addin/package.json artifacts/outlook-addin/package.json
-COPY lib/techdesk-workspace/package.json lib/techdesk-workspace/package.json
 COPY lib/api-zod/package.json lib/api-zod/package.json
 COPY lib/case-companion-ui/package.json lib/case-companion-ui/package.json
 COPY lib/api-client-react/package.json lib/api-client-react/package.json
