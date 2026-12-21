@@ -19,6 +19,7 @@ COPY lib/api-spec/package.json lib/api-spec/package.json
 COPY lib/db/package.json lib/db/package.json
 COPY lib/email-content/package.json lib/email-content/package.json
 COPY scripts/package.json scripts/package.json
+COPY scripts/preinstall.js scripts/preinstall.js
 
 RUN pnpm install --frozen-lockfile
 
