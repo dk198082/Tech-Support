@@ -1,0 +1,82 @@
+
+name: Tech Support Production Deploy
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: techsupport-production-deploy
+  cancel-in-progress: false
+
+env:
+  AZURE_CLIENT_ID: cfb7a824-f92f-4a0e-b72b-f5eadcf39a03
+  AZURE_TENANT_ID: 9b2f8eb8-7925-4337-91c7-19c1010714c0
+  AZURE_SUBSCRIPTION_ID: d0912005-a590-4a52-83a2-ebfc9cebf2cf
+  AZURE_RESOURCE_GROUP: TOAXRGP
+  AZURE_WEBAPP_NAME: techsupporthubProd
+  AZURE_ACR_NAME: techsupportprod
+  AZURE_ACR_LOGIN_SERVER: techsupportprod.azurecr.io
+  IMAGE_NAME: tech-support
+  PUBLIC_APP_ORIGIN: https://techsupporthubprod-huhuhdb8gwfhb9bx.eastus2-01.azurewebsites.net
+
+jobs:
+  build-and-deploy:
+    name: Build, Push and Deploy
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Azure login using GitHub OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Login to Azure Container Registry
+        run: az acr login --name "$AZURE_ACR_NAME"
+
+      - name: Build Docker image
+        env:
+          GRAPH_CLIENT_ID: ${{ vars.GRAPH_CLIENT_ID }}
+        run: |
+          docker build \
+            --build-arg PUBLIC_APP_ORIGIN="$PUBLIC_APP_ORIGIN" \
+            --build-arg GRAPH_CLIENT_ID="$GRAPH_CLIENT_ID" \
+            -t "$AZURE_ACR_LOGIN_SERVER/$IMAGE_NAME:$GITHUB_SHA" \
+            -t "$AZURE_ACR_LOGIN_SERVER/$IMAGE_NAME:latest" \
+            .
+
+      - name: Push Docker image to ACR
+        run: |
+          docker push "$AZURE_ACR_LOGIN_SERVER/$IMAGE_NAME:$GITHUB_SHA"
+          docker push "$AZURE_ACR_LOGIN_SERVER/$IMAGE_NAME:latest"
+
+      - name: Configure App Service container
+        env:
+          DEPLOY_IMAGE: techsupportprod.azurecr.io/tech-support:${{ github.sha }}
+        run: |
+          az webapp config set \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_WEBAPP_NAME" \
+            --generic-configurations "{\"linuxFxVersion\":\"DOCKER|$DEPLOY_IMAGE\",\"acrUseManagedIdentityCreds\":true}"
+
+          az webapp config appsettings set \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_WEBAPP_NAME" \
+            --settings WEBSITES_PORT=24980
+
+      - name: Restart production App Service
+        run: |
+          az webapp restart \
+            --resource-group "$AZURE_RESOURCE_GROUP" \
+            --name "$AZURE_WEBAPP_NAME"
