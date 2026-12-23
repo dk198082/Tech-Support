@@ -48,22 +48,28 @@ RUN mkdir -p /app/static/outlook-addin \
     && cp -r artifacts/support-cockpit/dist/public/. /app/static/ \
     && cp -r artifacts/outlook-addin/dist/public/. /app/static/outlook-addin/
 
+
 FROM node:22-slim AS runtime
 WORKDIR /app
+
 ENV NODE_ENV=production
 ENV PORT=24980
 ENV STATIC_DIR=/app/public
-# Pin the container's system timezone to UTC. Several timestamp fields in this
-# app are display-formatted strings (e.g. "Aug 14, 2026 12:10 AM") that get
-# re-parsed with Date.parse() elsewhere in the code, which resolves
-# timezone-naive strings using the *process's local timezone*. This only
-# produces correct results if that timezone never changes between where the
-# string was written and where it's read back — see AZURE_DEPLOYMENT.md.
 ENV TZ=UTC
 
-COPY --from=build /app/artifacts/api-server/dist ./dist
+# Copy pnpm dependency store and workspace links.
+# Keep original directory structure so symbolic links resolve correctly.
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/artifacts/api-server/node_modules ./artifacts/api-server/node_modules
+
+# Copy API server build output and package manifest.
+COPY --from=build /app/artifacts/api-server/dist ./artifacts/api-server/dist
+COPY --from=build /app/artifacts/api-server/package.json ./artifacts/api-server/package.json
+
+# Copy production static assets.
 COPY --from=build /app/static ./public
-COPY --from=build /app/artifacts/api-server/package.json ./package.json
 
 EXPOSE 24980
-CMD ["node", "dist/index.mjs"]
+
+CMD ["node", "artifacts/api-server/dist/index.mjs"]
+
